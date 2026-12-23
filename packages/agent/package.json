@@ -1,0 +1,13 @@
+{
+  "name": "@sccm/agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sccm/shared": "workspace:*"
+  },
+  "devDependencies": { "tsx": "^4", "typescript": "^5", "@types/node": "^22" }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "sccm-simulator",
+  "private": true,
+  "scripts": {
+    "db:push": "pnpm --filter @sccm/api db:push",
+    "db:seed": "pnpm --filter @sccm/api db:seed"
+  }
+}

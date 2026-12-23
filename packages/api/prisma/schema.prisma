@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CollectionType {
+  DEVICE
+  USER
+}
+
+enum LogLevel {
+  INFO
+  WARNING
+  ERROR
+}
+
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  fullName     String
+  department   String
+  devices      Device[]
+  collections  CollectionMember[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Device {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  os           String
+  ipAddress    String?
+  primaryUserId String?
+  primaryUser  User?     @relation(fields: [primaryUserId], references: [id])
+  collections  CollectionMember[]
+  statusMessages StatusMessage[]
+  logEntries   LogEntry[]
+  policyAssignments PolicyAssignment[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Collection {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  type        CollectionType
+  members     CollectionMember[]
+  rules       CollectionRule[]
+  deployments Deployment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model CollectionMember {
+  id           String     @id @default(cuid())
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  deviceId     String?
+  device       Device?    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, deviceId])
+  @@unique([collectionId, userId])
+}
+
+model CollectionRule {
+  id           String     @id @default(cuid())
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  ruleType     String
+  ruleValue    String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Application {
+  id              String    @id @default(cuid())
+  name            String
+  description     String?
+  deploymentTypes DeploymentType[]
+  deployments     Deployment[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model DeploymentType {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  name          String
+  contentId     String?
+  content       Content?    @relation(fields: [contentId], references: [id])
+  detectionRule String
+  installCommand String
+  uninstallCommand String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Content {
+  id              String    @id @default(cuid())
+  name            String
+  version         String
+  deploymentTypes DeploymentType[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Deployment {
+  id            String       @id @default(cuid())
+  name          String
+  collectionId  String
+  collection    Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id])
+  purpose       String
+  deadline      DateTime?
+  policyAssignments PolicyAssignment[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model PolicyAssignment {
+  id           String     @id @default(cuid())
+  deviceId     String
+  device       Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  deploymentId String
+  deployment   Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+  status       String
+  assignedAt   DateTime   @default(now())
+  enforcedAt   DateTime?
+  @@unique([deviceId, deploymentId])
+}
+
+model StatusMessage {
+  id        String   @id @default(cuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  message   String
+  severity  String
+  timestamp DateTime @default(now())
+}
+
+model LogEntry {
+  id        String   @id @default(cuid())
+  deviceId  String?
+  device    Device?  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  component String
+  level     LogLevel
+  message   String
+  timestamp DateTime @default(now())
+}
