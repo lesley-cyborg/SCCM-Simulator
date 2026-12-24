@@ -18,6 +18,18 @@ enum LogLevel {
   ERROR
 }
 
+enum SiteSystemRole {
+  MP
+  DP
+  SUP
+}
+
+enum ClientState {
+  ACTIVE
+  INACTIVE
+  NO_CLIENT
+}
+
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
@@ -34,6 +46,13 @@ model Device {
   name         String    @unique
   os           String
   ipAddress    String?
+  // --- P1 Additions ---
+  resourceId       Int?                @unique
+  clientState      ClientState         @default(NO_CLIENT)
+  lastHeartbeatAt  DateTime?
+  clientSettingsId Int?
+  clientSettings   ClientSettingProfile? @relation(fields: [clientSettingsId], references: [id])
+  
   primaryUserId String?
   primaryUser  User?     @relation(fields: [primaryUserId], references: [id])
   collections  CollectionMember[]
@@ -155,3 +174,63 @@ model LogEntry {
   message   String
   timestamp DateTime @default(now())
 }
+
+model SiteSystem {
+  id          Int              @id @default(autoincrement())
+  serverName  String           @unique
+  role        SiteSystemRole
+  assignments SiteSystemAssignment[]
+}
+
+model Boundary {
+  id         Int    @id @default(autoincrement())
+  name       String @unique
+  type       String // IP_RANGE, IP_SUBNET, AD_SITE
+  valueStart String
+  valueEnd   String
+  groups     BoundaryGroupMember[]
+}
+
+model BoundaryGroup {
+  id          Int                   @id @default(autoincrement())
+  name        String                @unique
+  description String?
+  members     BoundaryGroupMember[]
+  siteSystems SiteSystemAssignment[]
+}
+
+model BoundaryGroupMember {
+  boundaryGroupId Int
+  boundaryId      Int
+  boundaryGroup   BoundaryGroup @relation(fields: [boundaryGroupId], references: [id], onDelete: Cascade)
+  boundary        Boundary      @relation(fields: [boundaryId], references: [id], onDelete: Cascade)
+
+  @@id([boundaryGroupId, boundaryId])
+}
+
+model SiteSystemAssignment {
+  boundaryGroupId Int
+  siteSystemId    Int
+  boundaryGroup   BoundaryGroup @relation(fields: [boundaryGroupId], references: [id], onDelete: Cascade)
+  siteSystem      SiteSystem    @relation(fields: [siteSystemId], references: [id], onDelete: Cascade)
+
+  @@id([boundaryGroupId, siteSystemId])
+}
+
+model DiscoveryMethod {
+  id           Int       @id @default(autoincrement())
+  name         String    @unique // e.g. ActiveDirectorySystemDiscovery
+  enabled      Boolean   @default(true)
+  intervalMins Int       @default(60)
+  lastRunAt    DateTime?
+}
+
+model ClientSettingProfile {
+  id                            Int      @id @default(autoincrement())
+  name                          String   @unique
+  policyPollIntervalMins        Int      @default(60)
+  hardwareInventoryIntervalDays Int      @default(7)
+  isDefault                     Boolean  @default(false)
+  devices                       Device[]
+}
+
