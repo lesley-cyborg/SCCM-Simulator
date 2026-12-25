@@ -21,13 +21,13 @@ Rough pace for evenings and weekends: P0 one week, P1 to P3 two weeks each, P4 t
 ## P0: Foundation
 
 - [x] Monorepo, Prisma schema, idempotent seed (50 users, 50 devices, All Systems, All Users)
-- [ ] Add `packages/shared` with enums, zod schemas and the `Clock` interface
-- [ ] Add `packages/engine` with Vitest set up and one passing test
-- [ ] Switch from `db push` to `prisma migrate dev`, commit the first migration
-- [ ] Fastify API: `/health`, paginated `GET /devices`, `/users`, `/collections`, `GET /collections/:id/members`
-- [ ] Next.js console shell: left workspace bar (Assets and Compliance, Software Library, Monitoring, Administration), tree pane, list pane, details pane, ribbon
-- [ ] Root scripts: `dev`, `check`, `test`; `scripts/scaffold.sh` run
-- [ ] CI-style local check: typecheck, lint, test
+- [x] Add `packages/shared` with enums, zod schemas and the `Clock` interface
+- [x] Add `packages/engine` with Vitest set up and one passing test
+- [x] Switch from `db push` to `prisma migrate dev`, commit the first migration
+- [x] Fastify API: `/health`, paginated `GET /devices`, `/users`, `/collections`, `GET /collections/:id/members`
+- [x] Next.js console shell: left workspace bar (Assets and Compliance, Software Library, Monitoring, Administration), tree pane, list pane, details pane, ribbon
+- [x] Root scripts: `dev`, `check`, `test`; `scripts/scaffold.sh` run
+- [x] CI-style local check: typecheck, lint, test
 
 **Done when:** 50 devices appear under Assets and Compliance > Devices, All Systems shows 50 members, and `pnpm check` is green.
 
@@ -37,9 +37,9 @@ Concepts: site system roles, discovery methods, boundaries and boundary groups, 
 
 Schema additions: `SiteSystem` (roles MP, DP, SUP), `Boundary` (IP range), `BoundaryGroup`, `BoundaryGroupMember`, `DiscoveryMethod`, `ClientSettingProfile`. Add `resourceId` to `Device` (start at 16777220 and increment, as in the real product).
 
-- [ ] Seed devices as unmanaged, and some as undiscovered
-- [ ] Active Directory System Discovery job creates device records on a schedule (`adsysdis.log`, `ddm.log`)
-- [ ] Boundary and boundary group pages, with site system assignment for content location
+- [x] Seed devices as unmanaged, and some as undiscovered
+- [x] Active Directory System Discovery job creates device records on a schedule (`adsysdis.log`, `ddm.log`)
+- [x] Boundary and boundary group pages, with site system assignment for content location
 - [ ] Client push installation: install takes time, writes `ccmsetup.log` and `ClientLocation.log`, fails if the device is outside every boundary group
 - [ ] Agent process per device: heartbeat on its interval, client state ACTIVE or INACTIVE based on last contact
 - [ ] Heartbeat Discovery updates the record
@@ -153,6 +153,9 @@ Record decisions here with a date and a one-line reason.
 
 - Agents use HTTP only, so the simulator keeps the real separation between client and site server.
 - Query rules use a JSON format instead of WQL to keep the first version small.
+- 2026-12-24: Console chrome uses a hand-written CSS design system; the Tailwind/PostCSS pipeline was not compiling in the monorepo and plain CSS is deterministic here.
+- 2026-12-24: Collection selection and device selection use ?id= query params (server-rendered), no client state, matching App Router conventions.
+- 2026-12-24: Resource ID column deferred to P1, when Device.resourceId exists.
 
 ## Risks
 

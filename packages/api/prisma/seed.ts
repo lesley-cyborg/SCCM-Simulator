@@ -11,6 +11,20 @@ async function main() {
   const allSystems = await collection("All Systems", "DEVICE");
   const allUsers = await collection("All Users", "USER");
 
+  // 1. Default Client Settings Profile
+  const defaultSettings = await db.clientSettingProfile.upsert({
+    where: { name: "Default Client Setting" },
+    update: {},
+    create: {
+      name: "Default Client Setting",
+      policyPollIntervalMins: 60,
+      hardwareInventoryIntervalDays: 7,
+      isDefault: true,
+    },
+  });
+
+  let nextResourceId = 16777220; // Real SCCM resource IDs start here
+
   for (let i = 1; i <= 50; i++) {
     const n = String(i).padStart(3, "0");
     const department = departments[(i - 1) % departments.length];
@@ -21,6 +35,9 @@ async function main() {
       create: { username: `user${n}`, fullName: `${department} User ${n}`, department },
     });
 
+    // Make devices 1-40 discovered (have resourceId), 41-50 undiscovered (no resourceId)
+    const isUndiscovered = i > 40;
+
     const device = await db.device.upsert({
       where: { name: `NT-WS-${n}` },
       update: {},
@@ -29,6 +46,9 @@ async function main() {
         os: i % 5 === 0 ? "Windows 10 22H2" : "Windows 11 24H2",
         ipAddress: `10.10.1.${i + 10}`,
         primaryUserId: user.id,
+        clientSettingsId: defaultSettings.id,
+        resourceId: isUndiscovered ? null : nextResourceId++,
+        clientState: "NO_CLIENT", // All start as NO_CLIENT until client push installs the agent
       },
     });
 
@@ -44,7 +64,70 @@ async function main() {
     });
   }
 
-  console.log(`Devices: ${await db.device.count()}, users: ${await db.user.count()}`);
+  // 2. Site Systems (Management Point and Distribution Point)
+  const mp = await db.siteSystem.upsert({
+    where: { serverName: "mp.novatide.local" },
+    update: {},
+    create: { serverName: "mp.novatide.local", role: "MP" },
+  });
+  const dp = await db.siteSystem.upsert({
+    where: { serverName: "dp.novatide.local" },
+    update: {},
+    create: { serverName: "dp.novatide.local", role: "DP" },
+  });
+
+  // 3. Boundary and Boundary Group
+  const boundary = await db.boundary.upsert({
+    where: { name: "Novatide HQ Subnet" },
+    update: {},
+    create: {
+      name: "Novatide HQ Subnet",
+      type: "IP_RANGE",
+      valueStart: "10.0.0.0", 
+      valueEnd: "10.255.255.255",
+    },
+  });
+
+  const bg = await db.boundaryGroup.upsert({
+    where: { name: "Novatide HQ" },
+    update: {},
+    create: { name: "Novatide HQ", description: "Default boundary group for HQ devices" },
+  });
+
+  // Link Boundary to Boundary Group
+  await db.boundaryGroupMember.upsert({
+    where: { boundaryGroupId_boundaryId: { boundaryGroupId: bg.id, boundaryId: boundary.id } },
+    update: {},
+    create: { boundaryGroupId: bg.id, boundaryId: boundary.id },
+  });
+
+  // Link Site Systems to Boundary Group (for content location)
+  await db.siteSystemAssignment.upsert({
+    where: { boundaryGroupId_siteSystemId: { boundaryGroupId: bg.id, siteSystemId: mp.id } },
+    update: {},
+    create: { boundaryGroupId: bg.id, siteSystemId: mp.id },
+  });
+  await db.siteSystemAssignment.upsert({
+    where: { boundaryGroupId_siteSystemId: { boundaryGroupId: bg.id, siteSystemId: dp.id } },
+    update: {},
+    create: { boundaryGroupId: bg.id, siteSystemId: dp.id },
+  });
+
+  // 4. Discovery Methods
+  await db.discoveryMethod.upsert({
+    where: { name: "ActiveDirectorySystemDiscovery" },
+    update: {},
+    create: { name: "ActiveDirectorySystemDiscovery", enabled: true, intervalMins: 60 },
+  });
+  await db.discoveryMethod.upsert({
+    where: { name: "HeartbeatDiscovery" },
+    update: {},
+    create: { name: "HeartbeatDiscovery", enabled: true, intervalMins: 60 },
+  });
+
+  console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
+  console.log(`Users: ${await db.user.count()}`);
+  console.log("P1 Seed complete: Site systems, boundaries, and discovery methods created.");
 }
 
 main().finally(() => db.$disconnect());
