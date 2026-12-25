@@ -31,6 +31,19 @@ export const CollectionIdParamsSchema = z.object({
   id: z.string().min(1),
 });
 
+export const ClientPushResponseSchema = z.object({
+  deviceId: z.union([z.string(), z.number()]), // Updated to allow string IDs
+  deviceName: z.string(),
+  result: z.enum([
+    "SUCCESS",
+    "UNDISCOVERED",
+    "ALREADY_INSTALLED",
+    "NO_BOUNDARY_GROUP",
+    "NO_MANAGEMENT_POINT",
+  ]),
+  message: z.string(),
+});
+
 export interface Paginated<T> {
   data: T[];
   total: number;
@@ -42,6 +55,8 @@ export type User = z.infer<typeof UserSchema>;
 export type Collection = z.infer<typeof CollectionSchema>;
 export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
 export type CollectionIdParams = z.infer<typeof CollectionIdParamsSchema>;
+export type ClientPushResponse = z.infer<typeof ClientPushResponseSchema>;
+
 
 
 
