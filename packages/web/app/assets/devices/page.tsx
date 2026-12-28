@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Device } from "@sccm/shared";
+import { ClientPushButton } from "@/components/ClientPushButton";
 
 const API = process.env.API_URL ?? "http://localhost:4000";
 
@@ -44,12 +45,21 @@ export default async function DevicesPage({ searchParams }: { searchParams: { id
       <section className="details">
         <h3>Device properties</h3>
         {selected ? (
-          <dl className="prop-grid">
-            <div className="prop"><dt>Name</dt><dd>{selected.name}</dd></div>
-            <div className="prop"><dt>Operating system</dt><dd>{selected.os}</dd></div>
-            <div className="prop"><dt>IP address</dt><dd>{selected.ipAddress ?? "—"}</dd></div>
-            <div className="prop"><dt>Client state</dt><dd>No client (assigned in P1)</dd></div>
-          </dl>
+          <>
+            <dl className="prop-grid">
+              <div className="prop"><dt>Name</dt><dd>{selected.name}</dd></div>
+              <div className="prop"><dt>Operating system</dt><dd>{selected.os}</dd></div>
+              <div className="prop"><dt>IP address</dt><dd>{selected.ipAddress ?? "—"}</dd></div>
+              <div className="prop"><dt>Client state</dt><dd>{selected.clientState}</dd></div>
+              <div className="prop"><dt>Resource ID</dt><dd className="mono">{selected.resourceId ?? "Undiscovered"}</dd></div>
+            </dl>
+            
+            <ClientPushButton 
+              deviceId={String(selected.id)} 
+              clientState={selected.clientState} 
+              resourceId={selected.resourceId} 
+            />
+          </>
         ) : (
           <p>No devices found.</p>
         )}

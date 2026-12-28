@@ -1,1 +1,4 @@
-{}
+{
+  "/assets/devices/page": "app/assets/devices/page.js",
+  "/assets/collections/page": "app/assets/collections/page.js"
+}
