@@ -8,6 +8,21 @@ describe("POST /api/console/devices/:id/client-push", () => {
   beforeAll(async () => {
     app = await buildServer();
     await app.ready();
+    
+    // Reset state for the devices we use, ensuring idempotent test runs
+    const testDevices = ["NT-WS-010", "NT-WS-011", "NT-WS-041"];
+    await app.db.device.updateMany({
+      where: { name: { in: testDevices } },
+      data: { 
+        clientState: "NO_CLIENT", 
+        clientPushRequestedAt: null, 
+        clientInstalledAt: null,
+        lastHeartbeatAt: null
+      }
+    });
+    await app.db.logEntry.deleteMany({
+      where: { device: { name: { in: testDevices } } }
+    });
   });
 
   afterAll(async () => {
@@ -31,6 +46,7 @@ describe("POST /api/console/devices/:id/client-push", () => {
     const target = await app.db.device.findUnique({ where: { name: "NT-WS-011" } });
     if (!target) throw new Error("Seed missing NT-WS-011");
     
+    // Manually set it to ACTIVE for this specific test
     await app.db.device.update({ where: { id: target.id }, data: { clientState: "ACTIVE" } });
 
     const res = await app.inject({ method: "POST", url: `/api/console/devices/${target.id}/client-push` });
