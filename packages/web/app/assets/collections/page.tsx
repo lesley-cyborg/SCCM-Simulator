@@ -35,6 +35,7 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
       <section className="list">
         <div className="pane-header">
           <span>Device Collections</span>
+          <Link className="btn btn-primary" href="/assets/collections/new">Create Collection</Link>
           <span>{collections.length} items</span>
         </div>
         <div className="list-scroll">
