@@ -2,24 +2,46 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Monitor, Folder, Server } from "lucide-react";
+import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-const nodes = [
-  { label: "Devices", href: "/assets/devices", icon: Monitor },
-  { label: "Device Collections", href: "/assets/collections", icon: Folder },
-];
+interface TreeNode {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+const TREES: Record<string, { title: string; nodes: TreeNode[] }> = {
+  assets: {
+    title: "Assets and Compliance",
+    nodes: [
+      { label: "Devices", href: "/assets/devices", icon: Monitor },
+      { label: "Device Collections", href: "/assets/collections", icon: Folder },
+    ],
+  },
+  administration: {
+    title: "Administration",
+    nodes: [
+      { label: "Boundaries", href: "/administration/boundaries", icon: Map },
+      { label: "Boundary Groups", href: "/administration/boundary-groups", icon: Network },
+      { label: "Client Settings", href: "/administration/client-settings", icon: Settings2 },
+    ],
+  },
+};
 
 export function TreePane() {
   const pathname = usePathname();
+  const workspace = pathname.split("/")[1] ?? "assets";
+  const tree = TREES[workspace] ?? TREES.assets;
 
   return (
     <aside className="tree">
-      <div className="tree-title">Assets and Compliance</div>
+      <div className="tree-title">{tree.title}</div>
       <div className="tree-root">
         <Server size={14} /> novatide.local
       </div>
       <ul>
-        {nodes.map((node) => (
+        {tree.nodes.map((node) => (
           <li key={node.href}>
             <Link href={node.href} className={`tree-node ${pathname === node.href ? "active" : ""}`}>
               <ChevronRight size={12} />
