@@ -133,6 +133,17 @@ Add a row whenever behaviour is simplified.
 | Security | PKI or Enhanced HTTP, certificates | Not modelled |
 | Hierarchy | Central admin site, primaries, secondaries | One primary site |
 | Defaults | Policy poll 60 min, many 7-day cycles | Same defaults, on the simulation clock |
+| Client push failures | Environmental: network, admin$ rights, account permissions | Device flags `pushAccessDenied` / `agentOffline` until the P7 fault injector |
+| Simulation epoch | Real wall-clock dates | Clock epoch is real epoch × SIM_SPEED, so dates read centuries ahead; intervals unaffected |
+| Agent processes | One client service per machine | In-process loop per device inside a single scheduler process |
+| Client activity | Heartbeat DDR on a 7-day default cycle | Same 7-day threshold, evaluated against the simulation clock |
+
+
+## Decision Log
+2026-12-29: P1 fault knobs are boolean Device columns; the P7 Fault model replaces them.
+2026-12-29: Agents rehydrate client state from /api/mp/clientinstall on start so restarts never stop heartbeats.
+2026-12-29: Seed ships three fault fixtures (NT-WS-035/036/037) so P1 faults stay demonstrable.
+2026-12-29: Agent failure retries throttled to one wall-clock minute; success-path polling stays on the client-settings domain interval.
 
 ## Technology decisions
 
