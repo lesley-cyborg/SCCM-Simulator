@@ -176,6 +176,31 @@ async function main() {
     });
   }
 
+    // 7. P2 Fault fixtures
+  const allDesktop = await db.collection.findUnique({ where: { name: "All Desktop and Server Clients" } });
+  if (allDesktop) {
+    await db.collection.upsert({
+      where: { name: "P2 Fault - Limiting Excludes" },
+      update: {},
+      create: {
+        name: "P2 Fault - Limiting Excludes",
+        type: "DEVICE",
+        limitingCollectionId: allDesktop.id,
+        rules: {
+          create: [
+            {
+              ruleType: "QUERY",
+              ruleValue: {
+                join: "AND",
+                conditions: [{ field: "name", operator: "startsWith", value: "NT-WS-041" }],
+              },
+            },
+          ],
+        },
+      },
+    });
+  }
+
   // FIDELITY: unknown computers approximated by undiscovered devices until P6 PXE
   const allUnknown = await db.collection.upsert({
     where: { name: "All Unknown Computers" },
@@ -190,7 +215,7 @@ async function main() {
     });
   }
 
-  
+  console.log("P2 fault fixtures: P2 Fault - Limiting Excludes (targets NO_CLIENT device NT-WS-041)");
   console.log("P2 built-ins: All Desktop and Server Clients (query), All Unknown Computers (direct)");
   console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
   console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
