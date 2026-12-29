@@ -140,7 +140,7 @@ Add a row whenever behaviour is simplified.
 | Unknown computers | PXE-booting unknown machines | Undiscovered devices (resourceId null) until P6 |
 | Include/exclude scope | Include rules can pull members independently of the limiting collection | Both include and exclude are intersected with the limiting collection |
 | Incremental evaluation | Change-tracked deltas since last cycle | Re-evaluates every device collection each incremental cycle |
-
+| Collection rule editing | Per-rule add/edit/remove in console | Whole rule set replaced on save || User collections | Query rules against user classes | Seed-managed direct membership in P2; wizard is device-only |
 
 
 ## Decision Log
@@ -150,7 +150,7 @@ Add a row whenever behaviour is simplified.
 2026-12-29: Agent failure retries throttled to one wall-clock minute; success-path polling stays on the client-settings domain interval.
 P2 keeps String cuid ids on P0 models; new Collection limiting/eval fields follow existing id types. and Built-in eval defaults match real product: full daily (1440 min), incremental 5 min.
 P2 evaluates DEVICE collections only; rule-less collections keep direct membership. Background services are disabled under NODE_ENV=test so integration tests own the database.
-
+P2 wizard creates DEVICE collections; rule saves replace the set; reference/limiting validation lives in engine.
 
 
 ## Technology decisions

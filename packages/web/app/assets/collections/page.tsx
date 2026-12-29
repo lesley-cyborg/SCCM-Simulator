@@ -1,89 +1,56 @@
 import Link from "next/link";
-import type { Collection } from "@sccm/shared";
+import { apiGet } from "@/lib/api";
+import { CollectionDetails } from "@/components/CollectionDetails";
 
-const API = process.env.API_URL ?? "http://localhost:4000";
-
-interface MemberRow {
-  id: number;
-  device: { id: number; name: string; os: string } | null;
-  user: { id: number; username: string; fullName: string } | null;
-}
+interface CollectionRow { id: string; name: string; type: string; lastEvaluated: Date | null }
+interface Rule { id: string; ruleType: string; ruleValue: unknown }
+interface Member { id: string; device: { name: string; os: string } | null; user: { username: string } | null }
 
 export default async function CollectionsPage({ searchParams }: { searchParams: { id?: string } }) {
-  const colRes = await fetch(`${API}/api/console/collections?pageSize=100`, { cache: "no-store" });
-  if (!colRes.ok) throw new Error("Failed to fetch collections");
-  const { data: collections } = (await colRes.json()) as { data: Collection[]; total: number };
+  const { data: collections } = await apiGet<{ data: CollectionRow[] }>("/api/console/collections?pageSize=100");
+  const selected = collections.find((c) => c.id === searchParams.id) ?? collections.find((c) => c.name === "All Systems") ?? collections[0];
 
-  const selected =
-    collections.find((c) => c.id === searchParams.id) ??
-    collections.find((c) => c.name === "All Systems") ??
-    collections[0];
-
-  let members: MemberRow[] = [];
+  let rules: Rule[] = [];
+  let members: Member[] = [];
   let memberTotal = 0;
   if (selected) {
-    const memRes = await fetch(`${API}/api/console/collections/${selected.id}/members?pageSize=100`, { cache: "no-store" });
-    if (memRes.ok) {
-      const body = (await memRes.json()) as { data: MemberRow[]; total: number };
-      members = body.data;
-      memberTotal = body.total;
-    }
+    const detail = await apiGet<{ rules: Rule[]; lastEvaluated: Date | null }>(`/api/console/collections/${selected.id}`);
+    rules = detail.rules;
+    const mem = await apiGet<{ data: Member[]; total: number }>(`/api/console/collections/${selected.id}/members?pageSize=100`);
+    members = mem.data;
+    memberTotal = mem.total;
   }
 
   return (
     <>
       <section className="list">
         <div className="pane-header">
-          <span>Device Collections</span>
-          <span>{collections.length} items</span>
+          <span>Device Collections · {collections.length} items</span>
+          <Link className="btn btn-primary" href="/assets/collections/new">Create Collection</Link>
         </div>
         <div className="list-scroll">
           <table className="list-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Collection ID</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Name</th><th>Type</th><th>Collection ID</th></tr></thead>
             <tbody>
-              {collections.map((collection) => (
-                <tr key={collection.id} className={selected && collection.id === selected.id ? "selected" : ""}>
-                  <td>
-                    <Link href={`/assets/collections?id=${collection.id}`}>{collection.name}</Link>
-                  </td>
-                  <td>{collection.type === "DEVICE" ? "Device" : "User"}</td>
-                  <td className="mono">{collection.id}</td>
+              {collections.map((c) => (
+                <tr key={c.id} className={selected && c.id === selected.id ? "selected" : ""}>
+                  <td><Link href={`/assets/collections?id=${c.id}`}>{c.name}</Link></td>
+                  <td>{c.type === "DEVICE" ? "Device" : "User"}</td>
+                  <td className="mono">{c.id}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
-
-      <section className="details">
-        <h3>{selected ? `Members — ${selected.name}` : "Members"} ({memberTotal})</h3>
-        <div className="list-scroll" style={{ maxHeight: 150 }}>
-          <table className="list-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Kind</th>
-                <th>Detail</th>
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((member) => (
-                <tr key={member.id}>
-                  <td>{member.device?.name ?? member.user?.username ?? `Member ${member.id}`}</td>
-                  <td>{member.device ? "Device" : "User"}</td>
-                  <td className="mono">{member.device?.os ?? member.user?.fullName ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {selected && (
+        <CollectionDetails
+          collection={{ id: selected.id, name: selected.name, rules, lastEvaluated: selected.lastEvaluated }}
+          members={members}
+          memberTotal={memberTotal}
+          collectionOptions={collections.map((c) => ({ id: c.id, name: c.name }))}
+        />
+      )}
     </>
   );
 }

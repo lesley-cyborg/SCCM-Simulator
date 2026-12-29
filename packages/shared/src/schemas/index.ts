@@ -95,6 +95,26 @@ export const QueryGroupSchema: z.ZodType<QueryGroup> = z.lazy(() =>
 export const DirectRuleValueSchema = z.object({ resourceId: z.number().int() });
 export const CollectionRefRuleValueSchema = z.object({ collectionId: z.string().min(1) });
 
+export const CollectionRuleInputSchema = z.discriminatedUnion("ruleType", [
+  z.object({ ruleType: z.literal("QUERY"), ruleValue: QueryGroupSchema }),
+  z.object({ ruleType: z.literal("DIRECT"), ruleValue: DirectRuleValueSchema }),
+  z.object({ ruleType: z.literal("INCLUDE"), ruleValue: CollectionRefRuleValueSchema }),
+  z.object({ ruleType: z.literal("EXCLUDE"), ruleValue: CollectionRefRuleValueSchema }),
+]);
+
+export const CreateCollectionSchema = z.object({
+  name: z.string().min(1).max(100),
+  type: z.enum(["DEVICE", "USER"]),
+  limitingCollectionId: z.string().min(1).nullable().optional(),
+  rules: z.array(CollectionRuleInputSchema).default([]),
+  fullEvalIntervalMins: z.number().int().min(1).default(1440),
+  incrementalEvalIntervalMins: z.number().int().min(1).default(5),
+});
+
+export const UpdateCollectionRulesSchema = z.object({
+  rules: z.array(CollectionRuleInputSchema),
+});
+
 export type Device = z.infer<typeof DeviceSchema>;
 export type User = z.infer<typeof UserSchema>;
 export type Collection = z.infer<typeof CollectionSchema>;
@@ -103,6 +123,7 @@ export type CollectionIdParams = z.infer<typeof CollectionIdParamsSchema>;
 export type ClientPushResponse = z.infer<typeof ClientPushResponseSchema>;
 export type QueryCondition = z.infer<typeof QueryConditionSchema>;
 export type QueryNode = QueryCondition | QueryGroup;
+export type CollectionRuleInput = z.infer<typeof CollectionRuleInputSchema>;
 
 
 

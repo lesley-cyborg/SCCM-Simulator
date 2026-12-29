@@ -56,11 +56,11 @@ Concepts: device and user collections, membership rules, limiting collections, e
 
 Schema additions: finish `CollectionRule` (include and exclude), add evaluation schedule fields and `lastEvaluated`.
 
-- [ ] Query rule format: a JSON tree of conditions (field, operator, value) joined by AND and OR. Fields include OS, name, IP subnet, client state, department of primary user. Not WQL; note it in the fidelity table
-- [ ] Engine: evaluate direct, include, exclude and query rules, constrained by the limiting collection
-- [ ] Full evaluation on a schedule, incremental evaluation every few simulated minutes (`colleval.log`)
-- [ ] Reject circular limiting collections
-- [ ] Console: Create Collection wizard, membership rules tab, members list with refresh
+- [x] Query rule format: a JSON tree of conditions (field, operator, value) joined by AND and OR. Fields include OS, name, IP subnet, client state, department of primary user. Not WQL; note it in the fidelity table
+- [x] Engine: evaluate direct, include, exclude and query rules, constrained by the limiting collection
+- [x] Full evaluation on a schedule, incremental evaluation every few simulated minutes (`colleval.log`)
+- [x] Reject circular limiting collections
+- [x] Console: Create Collection wizard, membership rules tab, members list with refresh
 - [ ] Built-in collections (All Systems, All Desktop and Server Clients, All Unknown Computers, All Users)
 
 Faults: device missing from a collection because the limiting collection excludes it; rule never evaluated.
