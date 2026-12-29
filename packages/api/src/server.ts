@@ -12,6 +12,9 @@ import { mpClientInstallRoutes } from "./routes/mp/clientInstall.js";
 import { mpHeartbeatRoutes } from "./routes/mp/heartbeat.js";
 import { mpLogsRoutes } from "./routes/mp/logs.js";
 import { administrationRoutes } from "./routes/console/administration.js";
+import { monitoringRoutes } from "./routes/console/monitoring.js";
+import { startDiscoveryService } from "./services/discovery.js";
+
 
 
 export async function buildServer() {
@@ -37,8 +40,11 @@ export async function buildServer() {
   await app.register(mpHeartbeatRoutes, { prefix: "/api/mp" });
   await app.register(mpLogsRoutes, { prefix: "/api/mp" });
   await app.register(administrationRoutes, { prefix: "/api/console" });
+  await app.register(monitoringRoutes, { prefix: "/api/console" });
+  
 
-
+  startDiscoveryService(app.db, app.clock);
+  
   return app;
 }
 
