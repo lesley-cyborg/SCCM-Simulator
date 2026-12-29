@@ -15,7 +15,7 @@ import { administrationRoutes } from "./routes/console/administration.js";
 import { monitoringRoutes } from "./routes/console/monitoring.js";
 import { startDiscoveryService } from "./services/discovery.js";
 import { startCollectionEvaluationService } from "./services/collectionEvaluation.js";
-
+import { startContentDistribution } from './services/contentDistribution.js';
 
 
 export async function buildServer() {
@@ -47,6 +47,7 @@ export async function buildServer() {
  if (process.env.NODE_ENV !== "test") {
     startDiscoveryService(app.db, app.clock);
     startCollectionEvaluationService(app.db, app.clock);
+    await startContentDistribution(app.db, app.clock);
   }
     
   return app;
