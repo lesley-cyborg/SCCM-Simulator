@@ -52,7 +52,12 @@ export async function startScheduler() {
     // 3. Spawn an agent loop for each discovered device
     for (const device of discoveredDevices) {
       // Fire and forget so they run concurrently
-      runAgent({ deviceName: device.name, clock, speed }).catch((err) => {
+      runAgent({ 
+        deviceName: device.name, 
+        clock, 
+        speed, 
+        deviceOs: device.os // <-- Added device OS for application requirements evaluation
+      }).catch((err) => {
         console.error(`[Agent ${device.name}] crashed:`, err);
       });
     }

@@ -17,6 +17,7 @@ import { startDiscoveryService } from "./services/discovery.js";
 import { startCollectionEvaluationService } from "./services/collectionEvaluation.js";
 import { startContentDistribution } from './services/contentDistribution.js';
 import { deploymentRoutes } from './routes/console/deployments.js';
+import { mpPolicyRoutes } from "./routes/mp/policy.js";
 
 
 export async function buildServer() {
@@ -44,7 +45,7 @@ export async function buildServer() {
   await app.register(administrationRoutes, { prefix: "/api/console" });
   await app.register(monitoringRoutes, { prefix: "/api/console" });
   await app.register(deploymentRoutes, { prefix: '/api/console' });
-
+  await app.register(mpPolicyRoutes, { prefix: "/api/mp" });
 
  if (process.env.NODE_ENV !== "test") {
     startDiscoveryService(app.db, app.clock);

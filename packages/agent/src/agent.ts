@@ -1,4 +1,4 @@
-import { buildClientInstallPlan } from "@sccm/engine";
+import { buildClientInstallPlan, evaluateRequirements, isAppInstalled } from "@sccm/engine";
 import { realMinutesAsSimMs, type Clock } from "@sccm/shared";
 
 const API = process.env.API_URL ?? "http://localhost:4000";
@@ -7,6 +7,7 @@ interface AgentOptions {
   deviceName: string;
   clock: Clock;
   speed: number;
+  deviceOs: string; // Passed from scheduler
 }
 
 interface InstallState {
@@ -34,19 +35,24 @@ async function postLog(deviceName: string, entry: { file: string; severity: numb
   });
 }
 
-export async function runAgent({ deviceName, clock, speed }: AgentOptions) {
+export async function runAgent({ deviceName, clock, speed, deviceOs }: AgentOptions) {
   const initial = await fetchInstallState(deviceName);
   // A restart must not stop heartbeats: rehydrate installed state from the MP
   let clientInstalled = initial?.clientState === "ACTIVE" || initial?.clientState === "INACTIVE";
   let heartbeatFailures = 0;
+  
+  // Timers for interleaved cycles (in simulated minutes)
+  let nextHbInMins = 0;
+  let nextAppInMins = 0;
+
   console.log(`[Agent ${deviceName}] OS agent started (client installed: ${clientInstalled}).`);
 
   while (true) {
+    // --- PHASE 1: Client Install ---
     if (!clientInstalled) {
       const state = await fetchInstallState(deviceName);
 
       if (state?.pending && state.accessDenied) {
-        // Fault: push account lacks local rights; ccmsetup fails with access denied
         await postLog(deviceName, {
           file: "ccmsetup.log",
           severity: 3,
@@ -73,8 +79,10 @@ export async function runAgent({ deviceName, clock, speed }: AgentOptions) {
         });
 
         if (completeRes.ok) {
-          console.log(`[Agent ${deviceName}] Client install complete. Entering heartbeat loop.`);
+          console.log(`[Agent ${deviceName}] Client install complete. Entering maintenance loops.`);
           clientInstalled = true;
+          nextHbInMins = 0; // Trigger immediate heartbeat
+          nextAppInMins = 0; // Trigger immediate app policy check
         } else {
           await clock.sleep(realMinutesAsSimMs(1, speed));
         }
@@ -85,30 +93,101 @@ export async function runAgent({ deviceName, clock, speed }: AgentOptions) {
       continue;
     }
 
-    try {
-      const hbRes = await fetch(`${API}/api/mp/heartbeat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: deviceName }),
-      });
+    // --- PHASE 2: Application Management (Every 10 sim mins) ---
+    if (nextAppInMins <= 0) {
+      try {
+        const policyRes = await fetch(`${API}/api/mp/policy?name=${deviceName}`);
+        if (policyRes.ok) {
+          const { policy } = await policyRes.json();
+          
+          for (const item of policy) {
+            await postLog(deviceName, { file: "PolicyAgent.log", severity: 1, message: `Processing policy for deployment ${item.deploymentId}`, at: clock.now().toISOString() });
 
-      if (hbRes.ok) {
-        heartbeatFailures = 0;
-        const hbData = await hbRes.json();
-        await clock.sleep((hbData.nextPollMins ?? 60) * 60_000);
-      } else {
+            // Evaluate Requirements
+            const reqsMet = evaluateRequirements(deviceOs, item.requirements);
+            await postLog(deviceName, { file: "AppIntentEval.log", severity: reqsMet ? 1 : 2, message: `Requirements evaluation: ${reqsMet ? 'Met' : 'Not Met'}`, at: clock.now().toISOString() });
+            
+            if (!reqsMet) continue;
+
+            // Check Content
+            const contentRes = await fetch(`${API}/api/mp/content/${item.contentId}?name=${deviceName}`);
+            if (!contentRes.ok) {
+              await postLog(deviceName, { file: "LocationServices.log", severity: 3, message: `Content ${item.contentId} not found on any DP`, at: clock.now().toISOString() });
+              continue;
+            }
+            const { delayMs } = await contentRes.json();
+            await postLog(deviceName, { file: "LocationServices.log", severity: 1, message: `Content located. Download size simulated.`, at: clock.now().toISOString() });
+
+            // Simulate Download
+            await postLog(deviceName, { file: "ContentTransferManager.log", severity: 1, message: `Starting download...`, at: clock.now().toISOString() });
+            await clock.sleep(delayMs);
+            await postLog(deviceName, { file: "ContentTransferManager.log", severity: 1, message: `Download complete.`, at: clock.now().toISOString() });
+
+            // Simulate Install
+            await postLog(deviceName, { file: "AppEnforce.log", severity: 1, message: `Executing install command: ${item.installCommand}`, at: clock.now().toISOString() });
+            await clock.sleep(5000); // 5 sim seconds for install
+
+            // Report Success
+            const completeRes = await fetch(`${API}/api/mp/install-complete`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: deviceName, deploymentId: item.deploymentId, deploymentTypeId: item.deploymentTypeId })
+            });
+
+            if (completeRes.ok) {
+              await postLog(deviceName, { file: "AppEnforce.log", severity: 1, message: `Installation successful.`, at: clock.now().toISOString() });
+            } else {
+              await postLog(deviceName, { file: "AppEnforce.log", severity: 3, message: `Installation failed.`, at: clock.now().toISOString() });
+            }
+          }
+        }
+      } catch (err) {
+        // Ignore policy fetch errors, wait for next cycle
+      }
+      nextAppInMins = 10; // Run again in 10 sim minutes
+    }
+
+    // --- PHASE 3: Heartbeat (Every 60 sim mins default) ---
+    if (nextHbInMins <= 0) {
+      try {
+        const hbRes = await fetch(`${API}/api/mp/heartbeat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: deviceName }),
+        });
+
+        if (hbRes.ok) {
+          heartbeatFailures = 0;
+          const hbData = await hbRes.json();
+          nextHbInMins = hbData.nextPollMins ?? 60;
+        } else {
+          heartbeatFailures += 1;
+          if (heartbeatFailures === 1 || heartbeatFailures % 10 === 0) {
+            console.error(`[Agent ${deviceName}] Heartbeat failed: ${hbRes.status} (failure ${heartbeatFailures})`);
+          }
+          nextHbInMins = 1; // Retry in 1 sim minute
+        }
+      } catch {
         heartbeatFailures += 1;
         if (heartbeatFailures === 1 || heartbeatFailures % 10 === 0) {
-          console.error(`[Agent ${deviceName}] Heartbeat failed: ${hbRes.status} (failure ${heartbeatFailures})`);
+          console.error(`[Agent ${deviceName}] Heartbeat network error (failure ${heartbeatFailures})`);
         }
-        await clock.sleep(realMinutesAsSimMs(1, speed));
+        nextHbInMins = 1;
       }
-    } catch {
-      heartbeatFailures += 1;
-      if (heartbeatFailures === 1 || heartbeatFailures % 10 === 0) {
-        console.error(`[Agent ${deviceName}] Heartbeat network error (failure ${heartbeatFailures})`);
-      }
-      await clock.sleep(realMinutesAsSimMs(1, speed));
+    }
+
+    // --- SLEEP: Interleave cycles ---
+    // Sleep for the minimum of the two timers, capped at 10 sim minutes
+    const sleepMins = Math.min(10, nextHbInMins, nextAppInMins);
+    if (sleepMins > 0) {
+      await clock.sleep(sleepMins * 60 * 1000);
+      nextHbInMins -= sleepMins;
+      nextAppInMins -= sleepMins;
+    } else {
+      // Fallback to prevent busy loop
+      await clock.sleep(60 * 1000);
+      nextHbInMins = 1;
+      nextAppInMins = 1;
     }
   }
 }
