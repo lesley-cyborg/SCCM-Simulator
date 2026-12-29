@@ -1,0 +1,78 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { buildServer } from "../src/server.js";
+
+describe("management point API", () => {
+  let app: FastifyInstance;
+
+  beforeAll(async () => {
+    app = await buildServer();
+    await app.ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("reports no pending install before a push is queued", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/mp/clientinstall?name=NT-WS-002" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().pending).toBe(false);
+  });
+
+  it("reports pending install with the management point after a console push", async () => {
+    const device = await app.db.device.findUnique({ where: { name: "NT-WS-002" } });
+    const push = await app.inject({ method: "POST", url: `/api/console/devices/${device!.id}/client-push` });
+    expect(push.json().result).toBe("SUCCESS");
+
+    const res = await app.inject({ method: "GET", url: "/api/mp/clientinstall?name=NT-WS-002" });
+    const body = res.json();
+    expect(body.pending).toBe(true);
+    expect(body.managementPoint).toBe("mp.novatide.local");
+  });
+
+  it("completes installation, activates the device and writes ddm.log", async () => {
+    const res = await app.inject({ method: "POST", url: "/api/mp/clientinstall/complete", payload: { name: "NT-WS-002" } });
+    expect(res.statusCode).toBe(200);
+
+    const device = await app.db.device.findUnique({ where: { name: "NT-WS-002" } });
+    expect(device?.clientState).toBe("ACTIVE");
+    expect(device?.clientInstalledAt).not.toBeNull();
+
+    const logs = await app.db.logEntry.findMany({ where: { device: { name: "NT-WS-002" }, file: "ddm.log" } });
+    expect(logs.length).toBeGreaterThan(0);
+  });
+
+  it("rejects a second completion with 409", async () => {
+    const res = await app.inject({ method: "POST", url: "/api/mp/clientinstall/complete", payload: { name: "NT-WS-002" } });
+    expect(res.statusCode).toBe(409);
+  });
+
+  it("rejects heartbeat from a device with no client", async () => {
+    const res = await app.inject({ method: "POST", url: "/api/mp/heartbeat", payload: { name: "NT-WS-004" } });
+    expect(res.statusCode).toBe(409);
+  });
+
+  it("accepts heartbeat from an installed client and returns the poll interval", async () => {
+    const res = await app.inject({ method: "POST", url: "/api/mp/heartbeat", payload: { name: "NT-WS-002" } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().nextPollMins).toBe(60);
+
+    const device = await app.db.device.findUnique({ where: { name: "NT-WS-002" } });
+    expect(device?.lastHeartbeatAt).not.toBeNull();
+  });
+
+  it("appends client log entries", async () => {
+    const at = new Date("2026-01-02T00:00:00Z").toISOString();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/mp/logs",
+      payload: { name: "NT-WS-006", entries: [{ file: "ccmsetup.log", severity: 1, message: "test line", at }] },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().written).toBe(1);
+
+    const count = await app.db.logEntry.count({ where: { device: { name: "NT-WS-006" } } });
+    expect(count).toBe(1);
+  });
+});

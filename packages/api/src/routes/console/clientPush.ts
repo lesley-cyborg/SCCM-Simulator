@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { findBoundaryForIp, evaluateClientPush } from "@sccm/engine";
+import { resolveDeviceLocation } from "../../services/location.js";
 
 export async function clientPushRoutes(app: FastifyInstance) {
   app.post("/devices/:id/client-push", async (request, reply) => {
@@ -50,20 +51,16 @@ export async function clientPushRoutes(app: FastifyInstance) {
       }));
 
       // 3. Evaluate using pure engine
-      const location = findBoundaryForIp(device.ipAddress, engineBoundaries);
+      const location = device.ipAddress ? await resolveDeviceLocation(app.db, device.ipAddress) : null;
       const evaluation = evaluateClientPush(
         { name: device.name, resourceId: device.resourceId, clientState: device.clientState },
         location
       );
 
-      // 4. Apply state change if successful
       if (evaluation.result === "SUCCESS") {
         await app.db.device.update({
           where: { id },
-          data: {
-            clientState: "ACTIVE",
-            lastHeartbeatAt: app.clock.now(),
-          },
+          data: { clientPushRequestedAt: app.clock.now() },
         });
       }
 

@@ -14,29 +14,28 @@ describe("POST /api/console/devices/:id/client-push", () => {
     await app.close();
   });
 
-  it("successfully pushes client to a valid unmanaged device", async () => {
-    // Fetch a real discovered device from the seed
+  it("queues a client push without changing device state", async () => {
     const device = await app.db.device.findFirst({ where: { resourceId: { not: null }, clientState: "NO_CLIENT" } });
     if (!device) throw new Error("Seed missing discovered device");
 
     const res = await app.inject({ method: "POST", url: `/api/console/devices/${device.id}/client-push` });
     expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.result).toBe("SUCCESS");
-    expect(body.deviceName).toBe(device.name);
+    expect(res.json().result).toBe("SUCCESS");
 
-    // Verify DB updated
-    const updated = await app.db.device.findUnique({ where: { id: device.id } });
-    expect(updated?.clientState).toBe("ACTIVE");
+    const after = await app.db.device.findUnique({ where: { id: device.id } });
+    expect(after?.clientPushRequestedAt).not.toBeNull();
+    expect(after?.clientState).toBe("NO_CLIENT"); // the agent changes state, not the console
+
   });
 
   it("fails if device is already managed", async () => {
-    // The previous test made one device ACTIVE. Let's find it.
-    const device = await app.db.device.findFirst({ where: { clientState: "ACTIVE" } });
-    if (!device) throw new Error("Seed missing active device");
+    const target = await app.db.device.findFirst({
+      where: { resourceId: { not: null }, clientState: "NO_CLIENT", clientPushRequestedAt: null },
+    });
+    if (!target) throw new Error("Seed missing second discovered device");
+    await app.db.device.update({ where: { id: target.id }, data: { clientState: "ACTIVE" } });
 
-    const res = await app.inject({ method: "POST", url: `/api/console/devices/${device.id}/client-push` });
-    expect(res.statusCode).toBe(200);
+    const res = await app.inject({ method: "POST", url: `/api/console/devices/${target.id}/client-push` });
     expect(res.json().result).toBe("ALREADY_INSTALLED");
   });
 

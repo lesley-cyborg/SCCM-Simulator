@@ -7,6 +7,10 @@ import { healthRoutes } from "./routes/health.js";
 import { deviceRoutes } from "./routes/console/devices.js";
 import { userRoutes } from "./routes/console/users.js";
 import { collectionRoutes } from "./routes/console/collections.js";
+import { clientPushRoutes } from "./routes/console/clientPush.js";
+import { mpClientInstallRoutes } from "./routes/mp/clientInstall.js";
+import { mpHeartbeatRoutes } from "./routes/mp/heartbeat.js";
+import { mpLogsRoutes } from "./routes/mp/logs.js";
 
 export async function buildServer() {
   const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
@@ -26,6 +30,11 @@ export async function buildServer() {
   await app.register(deviceRoutes, { prefix: "/api/console" });
   await app.register(userRoutes, { prefix: "/api/console" });
   await app.register(collectionRoutes, { prefix: "/api/console" });
+  await app.register(clientPushRoutes, { prefix: "/api/console" });
+  await app.register(mpClientInstallRoutes, { prefix: "/api/mp" });
+  await app.register(mpHeartbeatRoutes, { prefix: "/api/mp" });
+  await app.register(mpLogsRoutes, { prefix: "/api/mp" });
+
 
   return app;
 }
