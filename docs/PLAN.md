@@ -40,11 +40,11 @@ Schema additions: `SiteSystem` (roles MP, DP, SUP), `Boundary` (IP range), `Boun
 - [x] Seed devices as unmanaged, and some as undiscovered
 - [x] Active Directory System Discovery job creates device records on a schedule (`adsysdis.log`, `ddm.log`)
 - [x] Boundary and boundary group pages, with site system assignment for content location
-- [ ] Client push installation: install takes time, writes `ccmsetup.log` and `ClientLocation.log`, fails if the device is outside every boundary group
-- [ ] Agent process per device: heartbeat on its interval, client state ACTIVE or INACTIVE based on last contact
-- [ ] Heartbeat Discovery updates the record
-- [ ] Client settings profile (policy polling interval, inventory interval) applied to devices
-- [ ] Client status view: active, inactive, no client
+- [x] Client push installation: install takes time, writes `ccmsetup.log` and `ClientLocation.log`, fails if the device is outside every boundary group
+- [x] Agent process per device: heartbeat on its interval, client state ACTIVE or INACTIVE based on last contact
+- [x] Heartbeat Discovery updates the record
+- [x] Client settings profile (policy polling interval, inventory interval) applied to devices
+- [x] Client status view: active, inactive, no client
 
 Faults: device outside all boundaries; client push account lacks rights; agent offline.
 

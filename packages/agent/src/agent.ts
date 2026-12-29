@@ -1,93 +1,114 @@
 import { buildClientInstallPlan } from "@sccm/engine";
-import type { Clock } from "@sccm/shared";
+import { realMinutesAsSimMs, type Clock } from "@sccm/shared";
 
 const API = process.env.API_URL ?? "http://localhost:4000";
 
 interface AgentOptions {
   deviceName: string;
   clock: Clock;
+  speed: number;
 }
 
-export async function runAgent({ deviceName, clock }: AgentOptions) {
-  console.log(`[Agent ${deviceName}] OS agent started.`);
-  let clientInstalled = false;
+interface InstallState {
+  pending: boolean;
+  managementPoint: string | null;
+  clientState: string;
+  accessDenied: boolean;
+}
+
+async function fetchInstallState(deviceName: string): Promise<InstallState | null> {
+  try {
+    const res = await fetch(`${API}/api/mp/clientinstall?name=${deviceName}`);
+    if (!res.ok) return null;
+    return (await res.json()) as InstallState;
+  } catch {
+    return null;
+  }
+}
+
+async function postLog(deviceName: string, entry: { file: string; severity: number; message: string; at: string }) {
+  await fetch(`${API}/api/mp/logs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: deviceName, entries: [entry] }),
+  });
+}
+
+export async function runAgent({ deviceName, clock, speed }: AgentOptions) {
+  const initial = await fetchInstallState(deviceName);
+  // A restart must not stop heartbeats: rehydrate installed state from the MP
+  let clientInstalled = initial?.clientState === "ACTIVE" || initial?.clientState === "INACTIVE";
+  let heartbeatFailures = 0;
+  console.log(`[Agent ${deviceName}] OS agent started (client installed: ${clientInstalled}).`);
 
   while (true) {
     if (!clientInstalled) {
-      // 1. Check for pending client install
-      try {
-        const installRes = await fetch(`${API}/api/mp/clientinstall?name=${deviceName}`);
-        if (installRes.ok) {
-          const installData = await installRes.json();
-          if (installData.pending && installData.managementPoint) {
-            console.log(`[Agent ${deviceName}] Pending install detected. Starting ccmsetup...`);
-            const plan = buildClientInstallPlan(installData.managementPoint);
+      const state = await fetchInstallState(deviceName);
 
-            for (const step of plan) {
-              if (step.delayMs > 0) await clock.sleep(step.delayMs);
-              
-              // Write log line to site server
-              await fetch(`${API}/api/mp/logs`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  name: deviceName,
-                  entries: [{
-                    file: step.file,
-                    severity: step.severity,
-                    message: step.message,
-                    at: clock.now().toISOString()
-                  }]
-                })
-              });
-            }
-
-            // Complete install
-            const completeRes = await fetch(`${API}/api/mp/clientinstall/complete`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name: deviceName })
-            });
-            
-            if (completeRes.ok) {
-              console.log(`[Agent ${deviceName}] Client install complete. Entering heartbeat loop.`);
-              clientInstalled = true;
-            } else {
-              console.error(`[Agent ${deviceName}] Failed to complete install: ${completeRes.status}`);
-              await clock.sleep(5 * 60 * 1000); // retry in 5 sim mins
-            }
-            continue; // loop back to start heartbeat or re-check
-          }
-        }
-      } catch (err) {
-        console.error(`[Agent ${deviceName}] Install phase network error:`, err);
+      if (state?.pending && state.accessDenied) {
+        // Fault: push account lacks local rights; ccmsetup fails with access denied
+        await postLog(deviceName, {
+          file: "ccmsetup.log",
+          severity: 3,
+          message: "Access denied (error 5) connecting to admin$ share; client push account lacks local rights",
+          at: clock.now().toISOString(),
+        });
+        await clock.sleep(realMinutesAsSimMs(1, speed));
+        continue;
       }
-      
-      // No pending install, sleep 5 simulated minutes (5 real seconds at 60x speed) and check again
-      await clock.sleep(5 * 60 * 1000); 
+
+      if (state?.pending && state.managementPoint) {
+        console.log(`[Agent ${deviceName}] Pending install detected. Starting ccmsetup...`);
+        const plan = buildClientInstallPlan(state.managementPoint);
+
+        for (const step of plan) {
+          if (step.delayMs > 0) await clock.sleep(step.delayMs);
+          await postLog(deviceName, { ...step, at: clock.now().toISOString() });
+        }
+
+        const completeRes = await fetch(`${API}/api/mp/clientinstall/complete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: deviceName }),
+        });
+
+        if (completeRes.ok) {
+          console.log(`[Agent ${deviceName}] Client install complete. Entering heartbeat loop.`);
+          clientInstalled = true;
+        } else {
+          await clock.sleep(realMinutesAsSimMs(1, speed));
+        }
+        continue;
+      }
+
+      await clock.sleep(realMinutesAsSimMs(1, speed));
       continue;
     }
 
-    // 2. Client is installed: Heartbeat loop
     try {
       const hbRes = await fetch(`${API}/api/mp/heartbeat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: deviceName })
+        body: JSON.stringify({ name: deviceName }),
       });
 
       if (hbRes.ok) {
+        heartbeatFailures = 0;
         const hbData = await hbRes.json();
-        const pollMins = hbData.nextPollMins ?? 60;
-        // Sleep for the policy poll interval (default 60 sim mins = 60 real seconds)
-        await clock.sleep(pollMins * 60 * 1000);
+        await clock.sleep((hbData.nextPollMins ?? 60) * 60_000);
       } else {
-        console.error(`[Agent ${deviceName}] Heartbeat failed: ${hbRes.status}`);
-        await clock.sleep(100 * 60 * 1000); // Retry in 5 sim mins on failure
+        heartbeatFailures += 1;
+        if (heartbeatFailures === 1 || heartbeatFailures % 10 === 0) {
+          console.error(`[Agent ${deviceName}] Heartbeat failed: ${hbRes.status} (failure ${heartbeatFailures})`);
+        }
+        await clock.sleep(realMinutesAsSimMs(1, speed));
       }
-    } catch (err) {
-      console.error(`[Agent ${deviceName}] Heartbeat network error:`, err);
-      await clock.sleep(100 * 60 * 1000);
+    } catch {
+      heartbeatFailures += 1;
+      if (heartbeatFailures === 1 || heartbeatFailures % 10 === 0) {
+        console.error(`[Agent ${deviceName}] Heartbeat network error (failure ${heartbeatFailures})`);
+      }
+      await clock.sleep(realMinutesAsSimMs(1, speed));
     }
   }
 }

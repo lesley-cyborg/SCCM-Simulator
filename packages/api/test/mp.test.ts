@@ -10,7 +10,7 @@ describe("management point API", () => {
     await app.ready();
     
     // Reset state for the devices we use, ensuring idempotent test runs
-    const testDevices = ["NT-WS-002", "NT-WS-004", "NT-WS-006", "NT-WS-008"];
+    const testDevices = ["NT-WS-002", "NT-WS-004", "NT-WS-006", "NT-WS-008", "NT-WS-009", "NT-WS-036"];
     await app.db.device.updateMany({
       where: { name: { in: testDevices } },
       data: { clientState: "NO_CLIENT", clientPushRequestedAt: null, clientInstalledAt: null }
@@ -88,4 +88,29 @@ describe("management point API", () => {
     const countAfter = await app.db.logEntry.count({ where: { device: { name: deviceName } } });
     expect(countAfter).toBe(countBefore + 1);
   });
+
+  it("reports client state and access flag so agents can rehydrate", async () => {
+    // NT-WS-009 is untouched by the install tests above
+    const res = await app.inject({ method: "GET", url: "/api/mp/clientinstall?name=NT-WS-009" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.clientState).toBe("NO_CLIENT");
+    expect(body.accessDenied).toBe(false);
+  });
+
+  it("flags access-denied devices for the agent", async () => {
+    await app.db.device.update({
+      where: { name: "NT-WS-036" },
+      data: { pushAccessDenied: true, clientState: "NO_CLIENT", clientPushRequestedAt: null },
+    });
+    const device = await app.db.device.findUnique({ where: { name: "NT-WS-036" } });
+    const push = await app.inject({ method: "POST", url: `/api/console/devices/${device!.id}/client-push` });
+    expect(push.json().result).toBe("SUCCESS");
+
+    const res = await app.inject({ method: "GET", url: "/api/mp/clientinstall?name=NT-WS-036" });
+    const body = res.json();
+    expect(body.pending).toBe(true);
+    expect(body.accessDenied).toBe(true);
+  });
+
 });

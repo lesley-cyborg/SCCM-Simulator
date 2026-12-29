@@ -14,7 +14,12 @@ export async function mpClientInstallRoutes(app: FastifyInstance) {
       const location = await resolveDeviceLocation(app.db, device.ipAddress);
       managementPoint = location?.siteSystems.find((s) => s.role === "MP")?.serverName ?? null;
     }
-    return { pending, managementPoint };
+    return {
+      pending,
+      managementPoint,
+      clientState: device.clientState,
+      accessDenied: device.pushAccessDenied,
+    };
   });
 
   app.post("/clientinstall/complete", async (request, reply) => {

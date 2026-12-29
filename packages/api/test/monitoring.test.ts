@@ -19,6 +19,7 @@ describe("monitoring console API", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.total).toBe(50);
+    expect(body.inactive).toBeGreaterThanOrEqual(1); // NT-WS-037 fixture
     expect(typeof body.active).toBe("number");
     expect(typeof body.inactive).toBe("number");
     expect(typeof body.noClient).toBe("number");
