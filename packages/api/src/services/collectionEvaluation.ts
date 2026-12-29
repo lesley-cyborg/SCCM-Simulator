@@ -4,7 +4,7 @@ import { resolveCollectionMembers, CollectionRuleError, type MembershipContext }
 
 type EvalMode = "FULL" | "INCREMENTAL" | "MANUAL";
 
-async function loadContext(db: PrismaClient): Promise<MembershipContext> {
+export async function loadContext(db: PrismaClient): Promise<MembershipContext> {
   const [collections, devices, members] = await Promise.all([
     db.collection.findMany({ include: { rules: true } }),
     db.device.findMany({ include: { primaryUser: true } }),
