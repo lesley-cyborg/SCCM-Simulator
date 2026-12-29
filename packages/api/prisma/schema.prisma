@@ -30,6 +30,13 @@ enum ClientState {
   NO_CLIENT
 }
 
+enum CollectionRuleType {
+  DIRECT
+  QUERY
+  INCLUDE
+  EXCLUDE
+}
+
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
@@ -74,12 +81,22 @@ model Collection {
   id          String    @id @default(cuid())
   name        String    @unique
   type        CollectionType
+
+  // --- P2 additions ---
+  limitingCollectionId String?
+  limitingCollection   Collection?  @relation("CollectionLimiting", fields: [limitingCollectionId], references: [id])
+  limitedBy            Collection[] @relation("CollectionLimiting")
+  fullEvalIntervalMins        Int       @default(1440) // real default: daily full evaluation
+  incrementalEvalIntervalMins Int       @default(5)    // real default: incremental every 5 min
+  lastEvaluated               DateTime?
+
   members     CollectionMember[]
   rules       CollectionRule[]
   deployments Deployment[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
+
 
 model CollectionMember {
   id           String     @id @default(cuid())
@@ -99,7 +116,7 @@ model CollectionRule {
   collectionId String
   collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   ruleType     String
-  ruleValue    String
+  ruleValue    Json   // QUERY: condition tree; DIRECT: resourceId; INCLUDE/EXCLUDE: collectionId
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 }
@@ -242,4 +259,8 @@ model ClientSettingProfile {
   isDefault                     Boolean  @default(false)
   devices                       Device[]
 }
+
+
+
+
 
