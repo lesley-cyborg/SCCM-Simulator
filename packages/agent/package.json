@@ -8,6 +8,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@sccm/engine": "workspace:*",
     "@sccm/shared": "workspace:*"
   },
   "devDependencies": {

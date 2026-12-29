@@ -8,3 +8,9 @@ console.log(`Policy interval: ${SIMULATION.POLICY_INTERVAL_SECONDS}s`);
 // 2. Fetch policy
 // 3. Run policy (install apps, etc.)
 // 4. Report status back
+
+import { startScheduler } from "./scheduler.js";
+
+
+
+startScheduler();
