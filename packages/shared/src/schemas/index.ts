@@ -123,7 +123,30 @@ export const MpInstallCompleteSchema = z.object({
   deploymentTypeId: z.string().min(1)
 });
 
+// P3 Application & Deployment Schemas
+export const CreateApplicationSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+});
 
+export const CreateDeploymentTypeSchema = z.object({
+  applicationId: z.string().min(1),
+  name: z.string().min(1),
+  installCommand: z.string().min(1),
+  uninstallCommand: z.string().optional(),
+  detectionRule: z.object({ type: z.literal("file"), path: z.string().min(1) }),
+  requirements: z.object({ os: z.array(z.string()).optional() }).optional(),
+  contentId: z.string().min(1),
+});
+
+export const CreateDeploymentSchema = z.object({
+  name: z.string().min(1),
+  applicationId: z.string().min(1),
+  collectionId: z.string().min(1),
+  purpose: z.enum(["AVAILABLE", "REQUIRED"]),
+  userNotification: z.enum(["DISPLAY_ALL", "DISPLAY_SOFTWARE_CENTER_ONLY", "HIDE_ALL"]).default("DISPLAY_SOFTWARE_CENTER_ONLY"),
+  deadline: z.string().datetime().optional(),
+});
 
 export type Device = z.infer<typeof DeviceSchema>;
 export type User = z.infer<typeof UserSchema>;

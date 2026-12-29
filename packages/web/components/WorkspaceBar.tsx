@@ -19,7 +19,8 @@ export function WorkspaceBar() {
 
   const items: WorkspaceItem[] = [
     { href: "/assets/devices", label: "Assets and\nCompliance", icon: Monitor, match: "/assets", disabled: false },
-    { href: "/software", label: "Software\nLibrary", icon: Package, match: "/software", disabled: true, title: "Arrives in P3" },
+    { href: "/software/applications", label: "Software\nLibrary", icon: Package, match: "/software", disabled: false },
+    { href: "/content/contents", label: "Content\nLibrary", icon: Package, match: "/content", disabled: false },
     { href: "/monitoring/client-status", label: "Monitoring", icon: Activity, match: "/monitoring", disabled: false },
     { href: "/administration/boundaries", label: "Administration", icon: Settings, match: "/administration", disabled: false },
   ];
