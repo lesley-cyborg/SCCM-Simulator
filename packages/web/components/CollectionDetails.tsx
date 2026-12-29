@@ -52,14 +52,19 @@ export function CollectionDetails({ collection, members, memberTotal, collection
 
   async function saveRules() {
     setBusy(true);
-    const res = await fetch(`${API}/api/console/collections/${collection.id}/rules`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rules: draftsToPayload(drafts) }),
-    });
-    const body = await res.json();
-    setBusy(false);
-    setNote(res.ok ? "Rules saved. Update membership to apply." : body.error);
+    try {
+      const res = await fetch(`${API}/api/console/collections/${collection.id}/rules`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: draftsToPayload(drafts) }),
+      });
+      const body = await res.json();
+      setNote(res.ok ? "Rules saved. Update membership to apply." : body.error);
+    } catch (err) {
+      setNote("Network error: Is the API server running?");
+    } finally {
+      setBusy(false);
+    }
     router.refresh();
   }
 
