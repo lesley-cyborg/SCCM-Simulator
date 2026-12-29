@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2, FileText, Activity } from "lucide-react";
+import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2, FileText, Activity, Package } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 interface TreeNode {
@@ -34,6 +34,15 @@ const TREES: Record<string, { title: string; nodes: TreeNode[] }> = {
       { label: "Logs", href: "/monitoring/logs", icon: FileText },
     ],
   },
+
+  software: {
+    title: "Software Library",
+    nodes: [
+      { label: "Applications", href: "/software/applications", icon: Package },
+    ],
+  },
+
+
 };
 
 export function TreePane() {
