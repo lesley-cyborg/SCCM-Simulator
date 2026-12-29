@@ -3,3 +3,7 @@ export * from "./pagination.js";
 export * from "./boundaries.js";
 export * from "./clientPush.js";
 export * from "./clientInstall.js";
+export * from "./clientStatus.js";
+export * from "./discovery.js";
+
+
