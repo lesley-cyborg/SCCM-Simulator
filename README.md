@@ -5,6 +5,9 @@ A web-based simulator of Microsoft Configuration Manager (SCCM / MECM), built to
 It is a learning tool. The console looks and behaves like Configuration Manager, a site server stores and compiles policy, and simulated clients check in, fetch policy, act on it and write logs named after the real ones. It does not manage real computers.
 
 > **Status:** P0 foundation in progress. The schema and seed data work. See [docs/PLAN.md](docs/PLAN.md) for the checklist.
+> **Status:** P1 complete. P2 (Collections) next. See docs/PLAN.md.
+> **Status:** P2 complete. P3 (applications) next. See docs/PLAN.md.
+
 
 ## What you learn by building it
 
