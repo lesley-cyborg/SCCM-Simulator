@@ -157,6 +157,41 @@ async function main() {
     },
   });
 
+  // 6. P2 built-in collections
+  const allDesktopServer = await db.collection.upsert({
+    where: { name: "All Desktop and Server Clients" },
+    update: {},
+    create: { name: "All Desktop and Server Clients", type: "DEVICE", limitingCollectionId: allSystems.id },
+  });
+  const hasQuery = await db.collectionRule.findFirst({
+    where: { collectionId: allDesktopServer.id, ruleType: "QUERY" },
+  });
+  if (!hasQuery) {
+    await db.collectionRule.create({
+      data: {
+        collectionId: allDesktopServer.id,
+        ruleType: "QUERY",
+        ruleValue: { join: "AND", conditions: [{ field: "clientState", operator: "notEquals", value: "NO_CLIENT" }] },
+      },
+    });
+  }
+
+  // FIDELITY: unknown computers approximated by undiscovered devices until P6 PXE
+  const allUnknown = await db.collection.upsert({
+    where: { name: "All Unknown Computers" },
+    update: {},
+    create: { name: "All Unknown Computers", type: "DEVICE", limitingCollectionId: allSystems.id },
+  });
+  for (const d of await db.device.findMany({ where: { resourceId: null } })) {
+    await db.collectionMember.upsert({
+      where: { collectionId_deviceId: { collectionId: allUnknown.id, deviceId: d.id } },
+      update: {},
+      create: { collectionId: allUnknown.id, deviceId: d.id },
+    });
+  }
+
+  
+  console.log("P2 built-ins: All Desktop and Server Clients (query), All Unknown Computers (direct)");
   console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
   console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
   console.log(`Users: ${await db.user.count()}`);

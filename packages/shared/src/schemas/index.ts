@@ -75,13 +75,31 @@ export const MpLogsBodySchema = z.object({
     .min(1),
 });
 
+export const QueryConditionSchema = z.object({
+  field: z.enum(["os", "name", "ipAddress", "clientState", "department"]),
+  operator: z.enum(["equals", "notEquals", "contains", "startsWith", "endsWith", "inSubnet"]),
+  value: z.string(),
+});
+
+export interface QueryGroup {
+  join: "AND" | "OR";
+  conditions: QueryNode[];
+}
+export const QueryGroupSchema: z.ZodType<QueryGroup> = z.lazy(() =>
+  z.object({
+    join: z.enum(["AND", "OR"]),
+    conditions: z.array(z.union([QueryConditionSchema, QueryGroupSchema])),
+  })
+);
+
 export type Device = z.infer<typeof DeviceSchema>;
 export type User = z.infer<typeof UserSchema>;
 export type Collection = z.infer<typeof CollectionSchema>;
 export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
 export type CollectionIdParams = z.infer<typeof CollectionIdParamsSchema>;
 export type ClientPushResponse = z.infer<typeof ClientPushResponseSchema>;
-
+export type QueryCondition = z.infer<typeof QueryConditionSchema>;
+export type QueryNode = QueryCondition | QueryGroup;
 
 
 
