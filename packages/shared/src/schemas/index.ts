@@ -115,6 +115,16 @@ export const UpdateCollectionRulesSchema = z.object({
   rules: z.array(CollectionRuleInputSchema),
 });
 
+export const MpPolicyQuerySchema = z.object({ name: z.string().min(1) });
+export const MpContentQuerySchema = z.object({ name: z.string().min(1) });
+export const MpInstallCompleteSchema = z.object({ 
+  name: z.string().min(1), 
+  deploymentId: z.string().min(1),
+  deploymentTypeId: z.string().min(1)
+});
+
+
+
 export type Device = z.infer<typeof DeviceSchema>;
 export type User = z.infer<typeof UserSchema>;
 export type Collection = z.infer<typeof CollectionSchema>;
