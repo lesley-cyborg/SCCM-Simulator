@@ -63,7 +63,9 @@ model Device {
   statusMessages    StatusMessage[]
   logEntries        LogEntry[]  // Kept this one, removed the duplicate 'logs'
   policyAssignments PolicyAssignment[]
-  
+
+  pushAccessDenied Boolean @default(false)
+  agentOffline     Boolean @default(false)  
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }

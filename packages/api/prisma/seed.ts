@@ -132,6 +132,32 @@ async function main() {
     create: { name: "HeartbeatDiscovery", enabled: true, intervalMins: 60 },
   });
 
+  // 5. P1 Fault Fixtures: demonstrable faults for testing
+  // Fault 1: Device outside all boundaries (IP not in 10.0.0.0/8)
+  await db.device.update({
+    where: { name: "NT-WS-035" },
+    data: { ipAddress: "192.168.1.35" },
+  });
+
+  // Fault 2: Client push account lacks local admin rights
+  await db.device.update({
+    where: { name: "NT-WS-036" },
+    data: { pushAccessDenied: true },
+  });
+
+  // Fault 3: Agent offline (stale heartbeat, device appears inactive)
+  // Simulate a heartbeat from 8 days ago (beyond the 7-day threshold)
+  const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  await db.device.update({
+    where: { name: "NT-WS-037" },
+    data: {
+      lastHeartbeatAt: eightDaysAgo,
+      clientState: "ACTIVE", // But hasn't checked in for 8 days
+      agentOffline: true,
+    },
+  });
+
+  console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
   console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
   console.log(`Users: ${await db.user.count()}`);
   console.log("P1 Seed complete: Site systems, boundaries, and discovery methods created.");
