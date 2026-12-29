@@ -8,4 +8,5 @@ export * from "./discovery.js";
 export * from "./query.js";
 export * from "./membership.js";
 export * from "./collectionRules.js";
-
+export * from "./policy.js";
+export * from "./distribution.js";

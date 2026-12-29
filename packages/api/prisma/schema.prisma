@@ -37,6 +37,24 @@ enum CollectionRuleType {
   EXCLUDE
 }
 
+enum DeploymentPurpose {
+  AVAILABLE
+  REQUIRED
+}
+
+enum DeploymentUserNotification {
+  DISPLAY_ALL
+  DISPLAY_SOFTWARE_CENTER_ONLY
+  HIDE_ALL
+}
+
+enum DistributionStatus {
+  PENDING
+  DISTRIBUTING
+  DISTRIBUTED
+  FAILED
+}
+
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
@@ -70,6 +88,7 @@ model Device {
   statusMessages    StatusMessage[]
   logEntries        LogEntry[]  // Kept this one, removed the duplicate 'logs'
   policyAssignments PolicyAssignment[]
+  installedApps     InstalledApp[] 
 
   pushAccessDenied Boolean @default(false)
   agentOffline     Boolean @default(false)  
@@ -122,50 +141,85 @@ model CollectionRule {
 }
 
 model Application {
-  id              String    @id @default(cuid())
-  name            String
+  id              String           @id @default(cuid())
+  name            String           @unique
   description     String?
   deploymentTypes DeploymentType[]
   deployments     Deployment[]
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  installedApps   InstalledApp[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 }
 
 model DeploymentType {
-  id            String      @id @default(cuid())
-  applicationId String
-  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  name          String
-  contentId     String?
-  content       Content?    @relation(fields: [contentId], references: [id])
-  detectionRule String
-  installCommand String
+  id               String               @id @default(cuid())
+  applicationId    String
+  application      Application          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  name             String               @unique
+  installCommand   String
   uninstallCommand String?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  detectionRule    Json                 // e.g. { type: "file", path: "C:\\app.exe" }
+  requirements     Json?                // e.g. { os: ["Windows 10", "Windows 11"] }
+  contentId        String?
+  content          Content?             @relation(fields: [contentId], references: [id])
+  installedApps    InstalledApp[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
 }
 
 model Content {
-  id              String    @id @default(cuid())
-  name            String
+  id              String                  @id @default(cuid())
+  name            String                  @unique
   version         String
+  sizeBytes       Int                     @default(0)
   deploymentTypes DeploymentType[]
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  dpContents      DistributionPointContent[]
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+}
+
+
+model DistributionPointContent {
+  id           String             @id @default(cuid())
+  contentId    String
+  content      Content            @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  siteSystemId Int
+  siteSystem   SiteSystem         @relation(fields: [siteSystemId], references: [id], onDelete: Cascade)
+  status       DistributionStatus @default(PENDING)
+  progress     Int                @default(0)
+  lastUpdated  DateTime           @updatedAt
+
+  @@unique([contentId, siteSystemId])
+}
+
+model InstalledApp {
+  id                String         @id @default(cuid())
+  deviceId          String
+  device            Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  applicationId     String
+  application       Application    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  deploymentTypeId  String
+  deploymentType    DeploymentType @relation(fields: [deploymentTypeId], references: [id], onDelete: Cascade)
+  version           String
+  installDate       DateTime       @default(now())
+
+  @@unique([deviceId, deploymentTypeId])
 }
 
 model Deployment {
-  id            String       @id @default(cuid())
-  name          String
-  collectionId  String
-  collection    Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  applicationId String?
-  application   Application? @relation(fields: [applicationId], references: [id])
-  purpose       String
-  deadline      DateTime?
-  policyAssignments PolicyAssignment[]
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id                 String                     @id @default(cuid())
+  name               String                     @unique
+  applicationId      String
+  application        Application                @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  collectionId       String
+  collection         Collection                 @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  purpose            DeploymentPurpose
+  userNotification   DeploymentUserNotification @default(DISPLAY_SOFTWARE_CENTER_ONLY)
+  availableDate      DateTime?
+  deadline           DateTime?
+  policyAssignments  PolicyAssignment[]
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
 }
 
 model PolicyAssignment {
@@ -206,6 +260,7 @@ model SiteSystem {
   serverName  String           @unique
   role        SiteSystemRole
   assignments SiteSystemAssignment[]
+  dpContents  DistributionPointContent[]
 }
 
 model Boundary {
