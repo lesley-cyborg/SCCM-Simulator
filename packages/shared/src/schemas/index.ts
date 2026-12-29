@@ -6,7 +6,14 @@ export const DeviceSchema = z.object({
   os: z.string(),
   ipAddress: z.string().optional(),
   primaryUserId: z.number().optional(),
-  resourceId: z.number(),
+  resourceId: z.number().optional().nullable(),
+  
+  // P1 additions
+  clientState: z.enum(["ACTIVE", "INACTIVE", "NO_CLIENT"]).default("NO_CLIENT"),
+  clientSettingsId: z.number().optional().nullable(),
+  lastHeartbeatAt: z.string().datetime().optional().nullable(),
+  clientPushRequestedAt: z.string().datetime().optional().nullable(),
+  clientInstalledAt: z.string().datetime().optional().nullable(),
 });
 
 export const UserSchema = z.object({
@@ -50,6 +57,24 @@ export interface Paginated<T> {
   page: number;
   pageSize: number;
 }
+
+export const MpClientInstallQuerySchema = z.object({ name: z.string().min(1) });
+export const MpCompleteBodySchema = z.object({ name: z.string().min(1) });
+export const MpHeartbeatBodySchema = z.object({ name: z.string().min(1) });
+export const MpLogsBodySchema = z.object({
+  name: z.string().min(1),
+  entries: z
+    .array(
+      z.object({
+        file: z.string().min(1),
+        severity: z.number().int().min(1).max(3),
+        message: z.string().min(1),
+        at: z.string().datetime(),
+      })
+    )
+    .min(1),
+});
+
 export type Device = z.infer<typeof DeviceSchema>;
 export type User = z.infer<typeof UserSchema>;
 export type Collection = z.infer<typeof CollectionSchema>;
