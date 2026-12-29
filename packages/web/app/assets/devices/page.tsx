@@ -57,7 +57,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: { id
             <ClientPushButton 
               deviceId={String(selected.id)} 
               clientState={selected.clientState} 
-              resourceId={selected.resourceId} 
+              resourceId={selected.resourceId ?? null} 
             />
           </>
         ) : (

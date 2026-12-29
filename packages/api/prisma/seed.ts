@@ -40,7 +40,14 @@ async function main() {
 
     const device = await db.device.upsert({
       where: { name: `NT-WS-${n}` },
-      update: {},
+      update: {
+        // Reset state so tests always start clean
+        clientState: "NO_CLIENT",
+        clientPushRequestedAt: null,
+        clientInstalledAt: null,
+        lastHeartbeatAt: null,
+        resourceId: isUndiscovered ? null : (16777219 + i), // deterministic reset
+      },
       create: {
         name: `NT-WS-${n}`,
         os: i % 5 === 0 ? "Windows 10 22H2" : "Windows 11 24H2",
@@ -48,7 +55,7 @@ async function main() {
         primaryUserId: user.id,
         clientSettingsId: defaultSettings.id,
         resourceId: isUndiscovered ? null : nextResourceId++,
-        clientState: "NO_CLIENT", // All start as NO_CLIENT until client push installs the agent
+        clientState: "NO_CLIENT",
       },
     });
 

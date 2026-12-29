@@ -2,7 +2,10 @@
   "name": "sccm-simulator",
   "private": true,
   "scripts": {
-    "db:push": "pnpm --filter @sccm/api db:push",
-    "db:seed": "pnpm --filter @sccm/api db:seed"
+    "dev": "pnpm --filter @sccm/api dev & pnpm --filter @sccm/web dev",
+    "check": "pnpm -r typecheck && pnpm -r test",
+    "test": "pnpm -r test",
+    "db:push": "pnpm --filter @sccm/api exec prisma db push",
+    "db:seed": "pnpm --filter @sccm/api exec prisma db seed"
   }
 }
