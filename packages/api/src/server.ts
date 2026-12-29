@@ -11,6 +11,8 @@ import { clientPushRoutes } from "./routes/console/clientPush.js";
 import { mpClientInstallRoutes } from "./routes/mp/clientInstall.js";
 import { mpHeartbeatRoutes } from "./routes/mp/heartbeat.js";
 import { mpLogsRoutes } from "./routes/mp/logs.js";
+import { administrationRoutes } from "./routes/console/administration.js";
+
 
 export async function buildServer() {
   const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
@@ -34,7 +36,11 @@ export async function buildServer() {
   await app.register(mpClientInstallRoutes, { prefix: "/api/mp" });
   await app.register(mpHeartbeatRoutes, { prefix: "/api/mp" });
   await app.register(mpLogsRoutes, { prefix: "/api/mp" });
+  await app.register(administrationRoutes, { prefix: "/api/console" });
 
 
   return app;
 }
+
+
+
