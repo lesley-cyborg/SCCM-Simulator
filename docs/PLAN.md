@@ -46,7 +46,7 @@ Schema additions: `SiteSystem` (roles MP, DP, SUP), `Boundary` (IP range), `Boun
 - [x] Client settings profile (policy polling interval, inventory interval) applied to devices
 - [x] Client status view: active, inactive, no client
 
-Faults: device outside all boundaries; client push account lacks rights; agent offline.
+- [x] Faults: device outside all boundaries; client push account lacks rights; agent offline.
 
 **Done when:** a newly discovered device gets a client, appears as active, and you can trace the install across the logs.
 
@@ -61,9 +61,9 @@ Schema additions: finish `CollectionRule` (include and exclude), add evaluation 
 - [x] Full evaluation on a schedule, incremental evaluation every few simulated minutes (`colleval.log`)
 - [x] Reject circular limiting collections
 - [x] Console: Create Collection wizard, membership rules tab, members list with refresh
-- [ ] Built-in collections (All Systems, All Desktop and Server Clients, All Unknown Computers, All Users)
+- [x] Built-in collections (All Systems, All Desktop and Server Clients, All Unknown Computers, All Users)
 
-Faults: device missing from a collection because the limiting collection excludes it; rule never evaluated.
+- [x] Faults: device missing from a collection because the limiting collection excludes it; rule never evaluated.
 
 **Done when:** a query collection updates itself shortly after a device's OS or state changes, and the evaluation shows in `colleval.log`.
 
@@ -156,6 +156,16 @@ Record decisions here with a date and a one-line reason.
 - 2026-12-24: Console chrome uses a hand-written CSS design system; the Tailwind/PostCSS pipeline was not compiling in the monorepo and plain CSS is deterministic here.
 - 2026-12-24: Collection selection and device selection use ?id= query params (server-rendered), no client state, matching App Router conventions.
 - 2026-12-24: Resource ID column deferred to P1, when Device.resourceId exists.
+- 2026-12-29: P1 fault knobs are boolean Device columns; the P7 Fault model replaces them.
+- 2026-12-29: Agents rehydrate client state from /api/mp/clientinstall on start so restarts never stop heartbeats.
+- 2026-12-29: Seed ships three fault fixtures (NT-WS-035/036/037) so P1 faults stay demonstrable.
+- 2026-12-29: Agent failure retries throttled to one wall-clock minute; success-path polling stays on the client-settings domain interval.
+- P2 keeps String cuid ids on P0 models; new Collection limiting/eval fields follow existing id types. and Built-in eval defaults match real product: full daily (1440 min), incremental 5 min.
+- P2 evaluates DEVICE collections only; rule-less collections keep direct membership. Background services are disabled under NODE_ENV=test so integration tests own the database.
+- P2 wizard creates DEVICE collections; rule saves replace the set; reference/limiting validation lives in engine.
+- 2026-12-29: P2 faults are demonstrated via seed fixtures and UI hints rather than a separate fault injector (P7).
+- 2026-12-29: Collection evaluation uses a 5-min incremental cycle; manual refresh is provided for the demo.
+
 
 ## Risks
 
