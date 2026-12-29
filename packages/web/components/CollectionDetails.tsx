@@ -11,7 +11,7 @@ interface Rule { id: string; ruleType: string; ruleValue: unknown }
 interface Member { id: string; device: { name: string; os: string } | null; user: { username: string } | null }
 
 interface Props {
-  collection: { id: string; name: string; rules: Rule[] };
+  collection: { id: string; name: string; rules: Rule[]; lastEvaluated: Date | null };
   members: Member[];
   memberTotal: number;
   collectionOptions: { id: string; name: string }[];
@@ -36,6 +36,10 @@ export function CollectionDetails({ collection, members, memberTotal, collection
   const [drafts, setDrafts] = useState<RuleDraft[]>(toDrafts(collection.rules));
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // P2 Step 4: show stale badge if never evaluated or > 5 sim minutes old
+  const lastEvalMs = collection.lastEvaluated ? new Date(collection.lastEvaluated).getTime() : 0;
+  const isStale = !collection.lastEvaluated || (Date.now() - lastEvalMs > 5 * 60 * 1000);
 
   async function refreshMembers() {
     setBusy(true);
@@ -62,7 +66,17 @@ export function CollectionDetails({ collection, members, memberTotal, collection
   return (
     <section className="details">
       <h3>{collection.name}</h3>
-      <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+      {isStale && (
+        <span className="mono" style={{ color: "#f57c00", fontSize: 11, marginLeft: 8 }}>
+          ⚠ Membership may be stale. Click Update Membership.
+        </span>
+      )}
+      {collection.lastEvaluated && (
+        <p className="mono" style={{ fontSize: 11, marginTop: 4, color: "var(--text-dim)" }}>
+          Last evaluated: {new Date(collection.lastEvaluated).toLocaleTimeString()}
+        </p>
+      )}
+      <div style={{ display: "flex", gap: 6, marginBottom: 8, marginTop: 8 }}>
         <button className={`btn ${tab === "members" ? "btn-primary" : ""}`} onClick={() => setTab("members")}>Members ({memberTotal})</button>
         <button className={`btn ${tab === "rules" ? "btn-primary" : ""}`} onClick={() => setTab("rules")}>Membership Rules</button>
         {tab === "members" && <button className="btn" disabled={busy} onClick={refreshMembers}>{busy ? "Evaluating…" : "Update Membership"}</button>}
