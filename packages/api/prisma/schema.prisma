@@ -46,19 +46,24 @@ model Device {
   name         String    @unique
   os           String
   ipAddress    String?
-  // --- P1 Additions ---
-  resourceId       Int?                @unique
-  clientState      ClientState         @default(NO_CLIENT)
-  lastHeartbeatAt  DateTime?
-  clientSettingsId Int?
-  clientSettings   ClientSettingProfile? @relation(fields: [clientSettingsId], references: [id])
   
-  primaryUserId String?
-  primaryUser  User?     @relation(fields: [primaryUserId], references: [id])
-  collections  CollectionMember[]
-  statusMessages StatusMessage[]
-  logEntries   LogEntry[]
+  // --- P1 Additions ---
+  resourceId            Int?      @unique
+  clientState           ClientState @default(NO_CLIENT)
+  lastHeartbeatAt       DateTime?
+  clientSettingsId      Int?
+  clientSettings        ClientSettingProfile? @relation(fields: [clientSettingsId], references: [id])
+  clientPushRequestedAt DateTime?
+  clientInstalledAt     DateTime?
+  
+  // --- Relations ---
+  primaryUserId     String?
+  primaryUser       User?     @relation(fields: [primaryUserId], references: [id])
+  collections       CollectionMember[]
+  statusMessages    StatusMessage[]
+  logEntries        LogEntry[]  // Kept this one, removed the duplicate 'logs'
   policyAssignments PolicyAssignment[]
+  
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
@@ -171,6 +176,8 @@ model LogEntry {
   device    Device?  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   component String
   level     LogLevel
+  file      String
+  severity  Int      // Changed from String to Int to match CMTrace (1, 2, 3)
   message   String
   timestamp DateTime @default(now())
 }
