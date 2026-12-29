@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2 } from "lucide-react";
+import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2, FileText, Activity } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 interface TreeNode {
@@ -25,6 +25,13 @@ const TREES: Record<string, { title: string; nodes: TreeNode[] }> = {
       { label: "Boundaries", href: "/administration/boundaries", icon: Map },
       { label: "Boundary Groups", href: "/administration/boundary-groups", icon: Network },
       { label: "Client Settings", href: "/administration/client-settings", icon: Settings2 },
+    ],
+  },
+  monitoring: {
+    title: "Monitoring",
+    nodes: [
+      { label: "Client Status", href: "/monitoring/client-status", icon: Activity },
+      { label: "Logs", href: "/monitoring/logs", icon: FileText },
     ],
   },
 };

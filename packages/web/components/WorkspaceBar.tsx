@@ -20,7 +20,7 @@ export function WorkspaceBar() {
   const items: WorkspaceItem[] = [
     { href: "/assets/devices", label: "Assets and\nCompliance", icon: Monitor, match: "/assets", disabled: false },
     { href: "/software", label: "Software\nLibrary", icon: Package, match: "/software", disabled: true, title: "Arrives in P3" },
-    { href: "/monitoring/client-status", label: "Monitoring", icon: Activity, match: "/monitoring", disabled: true, title: "Arrives later in P1" },
+    { href: "/monitoring/client-status", label: "Monitoring", icon: Activity, match: "/monitoring", disabled: false },
     { href: "/administration/boundaries", label: "Administration", icon: Settings, match: "/administration", disabled: false },
   ];
 
