@@ -215,6 +215,70 @@ async function main() {
     });
   }
 
+    // 8. P3 Applications and Deployments
+  const app = await db.application.upsert({
+    where: { name: "Notepad++" },
+    update: {},
+    create: {
+      name: "Notepad++",
+      description: "A free source code editor and Notepad replacement.",
+    },
+  });
+
+  const content = await db.content.upsert({
+    where: { name: "Notepad++ 7.8.6 Installer" },
+    update: {},
+    create: {
+      name: "Notepad++ 7.8.6 Installer",
+      version: "7.8.6",
+      sizeBytes: 50_000_000, // 50MB for download simulation
+    },
+  });
+
+  // Find or create the Deployment Type
+  let dt = await db.deploymentType.findFirst({ where: { name: "Install Notepad++ Silent" } });
+  if (!dt) {
+    dt = await db.deploymentType.create({
+      data: {
+        applicationId: app.id,
+        name: "Install Notepad++ Silent",
+        installCommand: "npp.7.8.6.Installer.exe /S",
+        uninstallCommand: "C:\\Program Files\\Notepad++\\uninstall.exe /S",
+        detectionRule: { type: "file", path: "C:\\Program Files\\Notepad++\\notepad++.exe" },
+        requirements: { os: ["Windows 10 22H2", "Windows 11 24H2"] },
+        contentId: content.id,
+      },
+    });
+  }
+
+  // Distribute content to the DP
+  await db.distributionPointContent.upsert({
+    where: { contentId_siteSystemId: { contentId: content.id, siteSystemId: dp.id } },
+    update: {},
+    create: {
+      contentId: content.id,
+      siteSystemId: dp.id,
+      status: "DISTRIBUTED",
+      progress: 100,
+    },
+  });
+
+  // Deploy to All Systems (Required, deadline in 1 hour)
+  const deadline = new Date(Date.now() + 60 * 60 * 1000);
+  await db.deployment.upsert({
+    where: { name: "Install Notepad++ - All Systems" },
+    update: {},
+    create: {
+      name: "Install Notepad++ - All Systems",
+      applicationId: app.id,
+      collectionId: allSystems.id,
+      purpose: "REQUIRED",
+      userNotification: "DISPLAY_SOFTWARE_CENTER_ONLY",
+      deadline: deadline,
+    },
+  });
+
+  console.log("P3 Seed complete: Notepad++ application, content, and deployment created.");
   console.log("P2 fault fixtures: P2 Fault - Limiting Excludes (targets NO_CLIENT device NT-WS-041)");
   console.log("P2 built-ins: All Desktop and Server Clients (query), All Unknown Computers (direct)");
   console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
