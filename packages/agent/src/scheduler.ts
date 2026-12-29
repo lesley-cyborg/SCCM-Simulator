@@ -46,13 +46,13 @@ export async function startScheduler() {
       page++;
     }
 
-    const discoveredDevices = allDevices.filter((d: any) => d.resourceId !== null);
+    const discoveredDevices = allDevices.filter((d: any) => d.resourceId !== null && !d.agentOffline);
     console.log(`[Scheduler] Spawning agents for ${discoveredDevices.length} discovered devices...`);
 
     // 3. Spawn an agent loop for each discovered device
     for (const device of discoveredDevices) {
       // Fire and forget so they run concurrently
-      runAgent({ deviceName: device.name, clock }).catch((err) => {
+      runAgent({ deviceName: device.name, clock, speed }).catch((err) => {
         console.error(`[Agent ${device.name}] crashed:`, err);
       });
     }
