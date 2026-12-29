@@ -6,4 +6,6 @@ export * from "./clientInstall.js";
 export * from "./clientStatus.js";
 export * from "./discovery.js";
 export * from "./query.js";
+export * from "./membership.js";
+
 

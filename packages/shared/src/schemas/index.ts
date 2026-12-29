@@ -92,6 +92,9 @@ export const QueryGroupSchema: z.ZodType<QueryGroup> = z.lazy(() =>
   })
 );
 
+export const DirectRuleValueSchema = z.object({ resourceId: z.number().int() });
+export const CollectionRefRuleValueSchema = z.object({ collectionId: z.string().min(1) });
+
 export type Device = z.infer<typeof DeviceSchema>;
 export type User = z.infer<typeof UserSchema>;
 export type Collection = z.infer<typeof CollectionSchema>;

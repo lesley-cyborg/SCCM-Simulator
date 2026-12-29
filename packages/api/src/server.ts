@@ -14,6 +14,7 @@ import { mpLogsRoutes } from "./routes/mp/logs.js";
 import { administrationRoutes } from "./routes/console/administration.js";
 import { monitoringRoutes } from "./routes/console/monitoring.js";
 import { startDiscoveryService } from "./services/discovery.js";
+import { startCollectionEvaluationService } from "./services/collectionEvaluation.js";
 
 
 
@@ -43,8 +44,11 @@ export async function buildServer() {
   await app.register(monitoringRoutes, { prefix: "/api/console" });
   
 
-  startDiscoveryService(app.db, app.clock);
-  
+ if (process.env.NODE_ENV !== "test") {
+    startDiscoveryService(app.db, app.clock);
+    startCollectionEvaluationService(app.db, app.clock);
+  }
+    
   return app;
 }
 

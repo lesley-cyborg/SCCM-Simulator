@@ -115,7 +115,7 @@ model CollectionRule {
   id           String     @id @default(cuid())
   collectionId String
   collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  ruleType     String
+  ruleType     CollectionRuleType
   ruleValue    Json   // QUERY: condition tree; DIRECT: resourceId; INCLUDE/EXCLUDE: collectionId
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt

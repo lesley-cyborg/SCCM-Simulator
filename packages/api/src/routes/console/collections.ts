@@ -1,6 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { PaginationQuerySchema, CollectionIdParamsSchema } from "@sccm/shared";
 import { paginate } from "@sccm/engine";
+import { evaluateCollection } from "../../services/collectionEvaluation.js";
+import { CollectionRuleError } from "@sccm/engine";
+
 
 export async function collectionRoutes(app: FastifyInstance) {
   app.get("/collections", async (request) => {
@@ -35,4 +38,19 @@ export async function collectionRoutes(app: FastifyInstance) {
     ]);
     return { data, total, page: window.page, pageSize: window.pageSize };
   });
+
+  app.post("/collections/:id/evaluate", async (request, reply) => {
+    const params = CollectionIdParamsSchema.parse(request.params);
+    try {
+      const result = await evaluateCollection(app.db, app.clock, params.id, "MANUAL");
+      return { collectionId: params.id, ...result };
+    } catch (err) {
+      if (err instanceof CollectionRuleError) {
+        return reply.status(409).send({ error: err.message });
+      }
+      throw err;
+    }
+  });
+
+  
 }
