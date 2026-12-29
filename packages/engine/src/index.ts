@@ -7,5 +7,5 @@ export * from "./clientStatus.js";
 export * from "./discovery.js";
 export * from "./query.js";
 export * from "./membership.js";
-
+export * from "./collectionRules.js";
 
