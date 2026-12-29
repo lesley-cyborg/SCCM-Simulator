@@ -15,8 +15,8 @@ describe("POST /api/console/devices/:id/client-push", () => {
   });
 
   it("queues a client push without changing device state", async () => {
-    const device = await app.db.device.findFirst({ where: { resourceId: { not: null }, clientState: "NO_CLIENT" } });
-    if (!device) throw new Error("Seed missing discovered device");
+    const device = await app.db.device.findUnique({ where: { name: "NT-WS-010" } });
+    if (!device) throw new Error("Seed missing NT-WS-010");
 
     const res = await app.inject({ method: "POST", url: `/api/console/devices/${device.id}/client-push` });
     expect(res.statusCode).toBe(200);
@@ -24,15 +24,13 @@ describe("POST /api/console/devices/:id/client-push", () => {
 
     const after = await app.db.device.findUnique({ where: { id: device.id } });
     expect(after?.clientPushRequestedAt).not.toBeNull();
-    expect(after?.clientState).toBe("NO_CLIENT"); // the agent changes state, not the console
-
+    expect(after?.clientState).toBe("NO_CLIENT");
   });
 
   it("fails if device is already managed", async () => {
-    const target = await app.db.device.findFirst({
-      where: { resourceId: { not: null }, clientState: "NO_CLIENT", clientPushRequestedAt: null },
-    });
-    if (!target) throw new Error("Seed missing second discovered device");
+    const target = await app.db.device.findUnique({ where: { name: "NT-WS-011" } });
+    if (!target) throw new Error("Seed missing NT-WS-011");
+    
     await app.db.device.update({ where: { id: target.id }, data: { clientState: "ACTIVE" } });
 
     const res = await app.inject({ method: "POST", url: `/api/console/devices/${target.id}/client-push` });
@@ -40,8 +38,8 @@ describe("POST /api/console/devices/:id/client-push", () => {
   });
 
   it("fails if device is undiscovered (no resourceId)", async () => {
-    const device = await app.db.device.findFirst({ where: { resourceId: null } });
-    if (!device) throw new Error("Seed missing undiscovered device");
+    const device = await app.db.device.findUnique({ where: { name: "NT-WS-041" } });
+    if (!device) throw new Error("Seed missing NT-WS-041");
 
     const res = await app.inject({ method: "POST", url: `/api/console/devices/${device.id}/client-push` });
     expect(res.statusCode).toBe(200);

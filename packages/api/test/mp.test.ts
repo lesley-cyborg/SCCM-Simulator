@@ -8,6 +8,16 @@ describe("management point API", () => {
   beforeAll(async () => {
     app = await buildServer();
     await app.ready();
+    
+    // Reset state for the devices we use, ensuring idempotent test runs
+    const testDevices = ["NT-WS-002", "NT-WS-004", "NT-WS-006", "NT-WS-008"];
+    await app.db.device.updateMany({
+      where: { name: { in: testDevices } },
+      data: { clientState: "NO_CLIENT", clientPushRequestedAt: null, clientInstalledAt: null }
+    });
+    await app.db.logEntry.deleteMany({
+      where: { device: { name: { in: testDevices } } }
+    });
   });
 
   afterAll(async () => {
@@ -63,16 +73,19 @@ describe("management point API", () => {
   });
 
   it("appends client log entries", async () => {
+    const deviceName = "NT-WS-008"; // Use a fresh device for this test
+    const countBefore = await app.db.logEntry.count({ where: { device: { name: deviceName } } });
+
     const at = new Date("2026-01-02T00:00:00Z").toISOString();
     const res = await app.inject({
       method: "POST",
       url: "/api/mp/logs",
-      payload: { name: "NT-WS-006", entries: [{ file: "ccmsetup.log", severity: 1, message: "test line", at }] },
+      payload: { name: deviceName, entries: [{ file: "ccmsetup.log", severity: 1, message: "test line", at }] },
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().written).toBe(1);
 
-    const count = await app.db.logEntry.count({ where: { device: { name: "NT-WS-006" } } });
-    expect(count).toBe(1);
+    const countAfter = await app.db.logEntry.count({ where: { device: { name: deviceName } } });
+    expect(countAfter).toBe(countBefore + 1);
   });
 });
