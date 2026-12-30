@@ -1,5 +1,5 @@
 import { apiGet } from "@/lib/api";
-import { ApplicationDetails } from "@/components/ApplicationDetails.jsx";
+import { ApplicationDetails } from "@/components/ApplicationDetails";
 
 interface Application { id: string; name: string; description: string | null; deploymentTypes: any[]; deployments: any[] }
 
