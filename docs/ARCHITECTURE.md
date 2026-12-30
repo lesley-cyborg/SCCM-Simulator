@@ -144,7 +144,8 @@ Add a row whenever behaviour is simplified.
 | Evaluation delay | Real product evaluates on schedule, console shows cached results | Simulator shows "Stale" badge until manual refresh or 5-min cycle |
 | Detection rules | File, registry, script, MSI | File only in P3 |
 | Supersedence | Complex dependency graphs | Deferred to P4 |
-
+| Maintenance windows | Complex iCal/RRULE with exceptions | Simplified to dayOfWeek, startHour, durationMins |
+| ADR execution | Creates groups and deployments on schedule | Step 1 evaluates matches; Step 2 executes deployments |
 
 
 ## Technology decisions
