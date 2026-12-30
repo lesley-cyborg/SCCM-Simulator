@@ -8,21 +8,28 @@ export async function mpUpdatesRoutes(app: FastifyInstance) {
     const device = await app.db.device.findUnique({ 
       where: { name: query.name },
       include: { 
-        primaryUser: { include: { departmentCollections: { include: { collection: true } } } },
-        deviceCollections: { include: { collection: { include: { maintenanceWindows: true } } } }
+        collectionMembers: { 
+          include: { 
+            collection: { include: { maintenanceWindows: true } } 
+          } 
+        }
       }
     });
     if (!device) return reply.status(404).send({ error: "Unknown device" });
 
     // Gather all maintenance windows from device's collections
     const windows: { dayOfWeek: number | null; startHour: number; durationMins: number }[] = [];
-    for (const membership of device.deviceCollections) {
+    for (const membership of device.collectionMembers) {
       for (const mw of membership.collection.maintenanceWindows) {
-        windows.push({ dayOfWeek: mw.dayOfWeek, startHour: mw.startHour, durationMins: mw.durationMins });
+        windows.push({ 
+          dayOfWeek: mw.dayOfWeek, 
+          startHour: mw.startHour, 
+          durationMins: mw.durationMins 
+        });
       }
     }
 
-    // For P4 demo: all synced updates matching the device OS are "required"
+    // For P4 demo: all synced updates are considered applicable
     const updates = await app.db.update.findMany({
       where: { synced: true },
       orderBy: { releaseDate: "desc" },
