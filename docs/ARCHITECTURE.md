@@ -142,6 +142,9 @@ Add a row whenever behaviour is simplified.
 | Incremental evaluation | Change-tracked deltas since last cycle | Re-evaluates every device collection each incremental cycle |
 | Collection rule editing | Per-rule add/edit/remove in console | Whole rule set replaced on save || User collections | Query rules against user classes | Seed-managed direct membership in P2; wizard is device-only |
 | Evaluation delay | Real product evaluates on schedule, console shows cached results | Simulator shows "Stale" badge until manual refresh or 5-min cycle |
+| Detection rules | File, registry, script, MSI | File only in P3 |
+| Supersedence | Complex dependency graphs | Deferred to P4 |
+
 
 
 ## Technology decisions

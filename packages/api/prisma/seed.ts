@@ -278,6 +278,58 @@ async function main() {
     },
   });
 
+    // 9. P3 Fault Fixtures
+  // Fault 1: Content not distributed to any DP
+  const faultApp1 = await db.application.create({ data: { name: "Fault - Missing Content" } });
+  const faultContent1 = await db.content.create({ data: { name: "Fault Content 1", version: "1.0", sizeBytes: 1000000 } });
+  const faultDt1 = await db.deploymentType.create({
+    data: {
+      applicationId: faultApp1.id,
+      name: "Install Fault 1",
+      installCommand: "fault1.exe /S",
+      detectionRule: { type: "file", path: "C:\\fault1.exe" },
+      contentId: faultContent1.id,
+    },
+  });
+  await db.deployment.create({
+    data: {
+      name: "Deploy Fault 1 - Missing Content",
+      applicationId: faultApp1.id,
+      collectionId: allSystems.id,
+      purpose: "REQUIRED",
+      deadline: new Date(Date.now() + 3600000),
+    },
+  });
+
+  // Fault 2: Requirement not met (OS mismatch)
+  const faultApp2 = await db.application.create({ data: { name: "Fault - Requirement Not Met" } });
+  const faultContent2 = await db.content.create({ data: { name: "Fault Content 2", version: "1.0", sizeBytes: 1000000 } });
+  // Distribute this one so it passes the content check
+  await db.distributionPointContent.create({
+    data: { contentId: faultContent2.id, siteSystemId: dp.id, status: "DISTRIBUTED", progress: 100 },
+  });
+  const faultDt2 = await db.deploymentType.create({
+    data: {
+      applicationId: faultApp2.id,
+      name: "Install Fault 2",
+      installCommand: "fault2.exe /S",
+      detectionRule: { type: "file", path: "C:\\fault2.exe" },
+      requirements: { os: ["Windows 7"] }, // No device has this
+      contentId: faultContent2.id,
+    },
+  });
+  await db.deployment.create({
+    data: {
+      name: "Deploy Fault 2 - Requirement Not Met",
+      applicationId: faultApp2.id,
+      collectionId: allSystems.id,
+      purpose: "REQUIRED",
+      deadline: new Date(Date.now() + 3600000),
+    },
+  });
+
+  
+  console.log("P3 fault fixtures: Missing Content, Requirement Not Met");
   console.log("P3 Seed complete: Notepad++ application, content, and deployment created.");
   console.log("P2 fault fixtures: P2 Fault - Limiting Excludes (targets NO_CLIENT device NT-WS-041)");
   console.log("P2 built-ins: All Desktop and Server Clients (query), All Unknown Computers (direct)");

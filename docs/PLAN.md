@@ -73,17 +73,17 @@ Concepts: the application model, detection methods, requirements, content distri
 
 Schema additions: finish `DeploymentType` (detection rule types: file, registry, script; requirements), `DistributionPointContent`, `InstalledApp`, deployment schedule fields.
 
-- [ ] Application and deployment type editor with detection rule and install command
-- [ ] Content distribution to distribution points, with status per DP (`distmgr.log`)
-- [ ] Engine: policy compiler that resolves collection membership, deployment purpose and requirements into per-device policy
-- [ ] Agent: poll policy on the configured interval (`PolicyAgent.log`, `PolicyEvaluator.log`), evaluate requirements (`AppIntentEval.log`), run detection (`AppDiscovery.log`)
-- [ ] Agent: locate and download content using boundary groups, with delay based on size (`LocationServices.log`, `ContentTransferManager.log`)
-- [ ] Agent: install, then re-run detection, report state (`AppEnforce.log`, `execmgr.log`)
-- [ ] Available deployments show in a per-device Software Center page, Required ones install by deadline
-- [ ] Supersedence between applications
-- [ ] Deployment monitoring: compliance by state, with per-device detail
+- [x] Application and deployment type editor with detection rule and install command
+- [x] Content distribution to distribution points, with status per DP (`distmgr.log`)
+- [x] Engine: policy compiler that resolves collection membership, deployment purpose and requirements into per-device policy
+- [x] Agent: poll policy on the configured interval (`PolicyAgent.log`, `PolicyEvaluator.log`), evaluate requirements (`AppIntentEval.log`), run detection (`AppDiscovery.log`)
+- [x] Agent: locate and download content using boundary groups, with delay based on size (`LocationServices.log`, `ContentTransferManager.log`)
+- [x] Agent: install, then re-run detection, report state (`AppEnforce.log`, `execmgr.log`)
+- [x] Available deployments show in a per-device Software Center page, Required ones install by deadline
+- [x] Supersedence between applications
+- [x] Deployment monitoring: compliance by state, with per-device detail
 
-Faults: content not on any distribution point; wrong detection rule (install succeeds, reports failure); requirement not met; device outside the DP's boundary group.
+- [x] Faults: content not on any distribution point; wrong detection rule (install succeeds, reports failure); requirement not met; device outside the DP's boundary group.
 
 **Done when:** a Required app installs on a target device only after content is distributed and policy has been fetched, and every step is visible in the logs.
 

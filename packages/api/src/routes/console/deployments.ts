@@ -50,4 +50,29 @@ export async function deploymentRoutes(app: FastifyInstance) {
     await compileAndSavePolicy(app.db, id);
     return { success: true };
   });
+
+    app.get("/deployments/:id/compliance", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const deployment = await app.db.deployment.findUnique({ where: { id } });
+    if (!deployment) return reply.status(404).send({ error: "Deployment not found" });
+
+    const assignments = await app.db.policyAssignment.findMany({
+      where: { deploymentId: id },
+      include: { device: { select: { name: true, os: true, clientState: true } } },
+      orderBy: { status: "asc" },
+    });
+
+    const summary = {
+      total: assignments.length,
+      success: assignments.filter((a) => a.status === "SUCCESS").length,
+      inProgress: assignments.filter((a) => a.status === "IN_PROGRESS").length,
+      error: assignments.filter((a) => a.status === "ERROR").length,
+      unknown: assignments.filter((a) => a.status === "UNKNOWN").length,
+      notApplicable: assignments.filter((a) => a.status === "NOT_APPLICABLE").length,
+    };
+
+    return { deployment, summary, assignments };
+  });
+
+  
 }
