@@ -278,12 +278,22 @@ async function main() {
     },
   });
 
-    // 9. P3 Fault Fixtures
+  // 9. P3 Fault Fixtures
   // Fault 1: Content not distributed to any DP
-  const faultApp1 = await db.application.create({ data: { name: "Fault - Missing Content" } });
-  const faultContent1 = await db.content.create({ data: { name: "Fault Content 1", version: "1.0", sizeBytes: 1000000 } });
-  const faultDt1 = await db.deploymentType.create({
-    data: {
+  const faultApp1 = await db.application.upsert({
+    where: { name: "Fault - Missing Content" },
+    update: {},
+    create: { name: "Fault - Missing Content" },
+  });
+  const faultContent1 = await db.content.upsert({
+    where: { name: "Fault Content 1" },
+    update: {},
+    create: { name: "Fault Content 1", version: "1.0", sizeBytes: 1000000 },
+  });
+  await db.deploymentType.upsert({
+    where: { name: "Install Fault 1" }, // Note: name isn't unique globally, but unique enough for this seed
+    update: {},
+    create: {
       applicationId: faultApp1.id,
       name: "Install Fault 1",
       installCommand: "fault1.exe /S",
@@ -291,8 +301,10 @@ async function main() {
       contentId: faultContent1.id,
     },
   });
-  await db.deployment.create({
-    data: {
+  await db.deployment.upsert({
+    where: { name: "Deploy Fault 1 - Missing Content" },
+    update: {},
+    create: {
       name: "Deploy Fault 1 - Missing Content",
       applicationId: faultApp1.id,
       collectionId: allSystems.id,
@@ -302,14 +314,26 @@ async function main() {
   });
 
   // Fault 2: Requirement not met (OS mismatch)
-  const faultApp2 = await db.application.create({ data: { name: "Fault - Requirement Not Met" } });
-  const faultContent2 = await db.content.create({ data: { name: "Fault Content 2", version: "1.0", sizeBytes: 1000000 } });
-  // Distribute this one so it passes the content check
-  await db.distributionPointContent.create({
-    data: { contentId: faultContent2.id, siteSystemId: dp.id, status: "DISTRIBUTED", progress: 100 },
+  const faultApp2 = await db.application.upsert({
+    where: { name: "Fault - Requirement Not Met" },
+    update: {},
+    create: { name: "Fault - Requirement Not Met" },
   });
-  const faultDt2 = await db.deploymentType.create({
-    data: {
+  const faultContent2 = await db.content.upsert({
+    where: { name: "Fault Content 2" },
+    update: {},
+    create: { name: "Fault Content 2", version: "1.0", sizeBytes: 1000000 },
+  });
+  // Distribute this one so it passes the content check
+  await db.distributionPointContent.upsert({
+    where: { contentId_siteSystemId: { contentId: faultContent2.id, siteSystemId: dp.id } },
+    update: {},
+    create: { contentId: faultContent2.id, siteSystemId: dp.id, status: "DISTRIBUTED", progress: 100 },
+  });
+  await db.deploymentType.upsert({
+    where: { name: "Install Fault 2" },
+    update: {},
+    create: {
       applicationId: faultApp2.id,
       name: "Install Fault 2",
       installCommand: "fault2.exe /S",
@@ -318,8 +342,10 @@ async function main() {
       contentId: faultContent2.id,
     },
   });
-  await db.deployment.create({
-    data: {
+  await db.deployment.upsert({
+    where: { name: "Deploy Fault 2 - Requirement Not Met" },
+    update: {},
+    create: {
       name: "Deploy Fault 2 - Requirement Not Met",
       applicationId: faultApp2.id,
       collectionId: allSystems.id,
@@ -328,7 +354,46 @@ async function main() {
     },
   });
 
-  
+
+  // 10. P4 Update Catalogue
+  const updates = [
+    { kb: "KB5034441", title: "Windows RE Update for Windows 11", class: "SecurityUpdates", sev: "Critical", daysAgo: 10 },
+    { kb: "KB5034123", title: "2024-01 Security Update for Windows 11", class: "SecurityUpdates", sev: "Critical", daysAgo: 20 },
+    { kb: "KB5034204", title: "Servicing Stack Update for Windows 11", class: "UpdateRollups", sev: "Important", daysAgo: 5 },
+    { kb: "KB5033372", title: "Adobe Flash Player Security Update", class: "SecurityUpdates", sev: "Critical", daysAgo: 100 }, // Old
+  ];
+
+  for (const u of updates) {
+    await db.update.upsert({
+      where: { kbArticleId: u.kb },
+      update: {},
+      create: {
+        kbArticleId: u.kb,
+        title: u.title,
+        classification: u.class as any,
+        severity: u.sev as any,
+        releaseDate: new Date(Date.now() - u.daysAgo * 24 * 60 * 60 * 1000),
+        sizeBytes: 50_000_000 + Math.random() * 100_000_000,
+        synced: false,
+      },
+    });
+  }
+
+  // Default ADR
+  await db.automaticDeploymentRule.upsert({
+    where: { name: "Critical Security Updates" },
+    update: {},
+    create: {
+      name: "Critical Security Updates",
+      classifications: ["SecurityUpdates"],
+      severities: ["Critical"],
+      maxAgeDays: 30,
+      autoDeploy: false, // We will enable this in Step 2
+    },
+  });
+
+
+  console.log("P4 Seed complete: Update catalogue and default ADR created.");
   console.log("P3 fault fixtures: Missing Content, Requirement Not Met");
   console.log("P3 Seed complete: Notepad++ application, content, and deployment created.");
   console.log("P2 fault fixtures: P2 Fault - Limiting Excludes (targets NO_CLIENT device NT-WS-041)");
@@ -337,6 +402,7 @@ async function main() {
   console.log(`Devices: ${await db.device.count()} (40 discovered, 10 undiscovered)`);
   console.log(`Users: ${await db.user.count()}`);
   console.log("P1 Seed complete: Site systems, boundaries, and discovery methods created.");
+
 }
 
 main().finally(() => db.$disconnect());

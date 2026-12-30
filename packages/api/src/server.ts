@@ -21,6 +21,7 @@ import { mpPolicyRoutes } from "./routes/mp/policy.js";
 import { applicationRoutes } from "./routes/console/applications.js";
 import { deploymentTypeRoutes } from "./routes/console/deploymentTypes.js";
 import { contentRoutes } from "./routes/console/contents.js";
+import { startSupSync } from "./services/supSync.js";
 
 
 export async function buildServer() {
@@ -57,6 +58,8 @@ export async function buildServer() {
     startDiscoveryService(app.db, app.clock);
     startCollectionEvaluationService(app.db, app.clock);
     await startContentDistribution(app.db, app.clock);
+    startSupSync(app.db, app.clock);
+    
   }
     
   return app;

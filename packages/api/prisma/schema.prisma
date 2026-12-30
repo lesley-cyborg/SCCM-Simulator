@@ -55,6 +55,31 @@ enum DistributionStatus {
   FAILED
 }
 
+enum UpdateClassification {
+  SecurityUpdates
+  CriticalUpdates
+  FeaturePacks
+  ServicePacks
+  Tools
+  UpdateRollups
+  Updates
+  Drivers
+}
+
+enum UpdateSeverity {
+  Critical
+  Important
+  Moderate
+  Low
+}
+
+enum UpdateState {
+  Unknown
+  Required
+  Installed
+  Failed
+}
+
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
@@ -89,6 +114,7 @@ model Device {
   logEntries        LogEntry[]  // Kept this one, removed the duplicate 'logs'
   policyAssignments PolicyAssignment[]
   installedApps     InstalledApp[] 
+  updateStates      DeviceUpdateState[]
 
   pushAccessDenied Boolean @default(false)
   agentOffline     Boolean @default(false)  
@@ -315,7 +341,75 @@ model ClientSettingProfile {
   devices                       Device[]
 }
 
+model Update {
+  id             String               @id @default(cuid())
+  kbArticleId    String               @unique // e.g., "KB5034441"
+  title          String
+  classification UpdateClassification
+  severity       UpdateSeverity
+  releaseDate    DateTime
+  sizeBytes      Int                  @default(0)
+  isSuperseded   Boolean              @default(false)
+  synced         Boolean              @default(false)
+  groupMembers   UpdateGroupMember[]
+  deviceStates   DeviceUpdateState[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+}
 
+model UpdateGroup {
+  id        String              @id @default(cuid())
+  name      String              @unique
+  members   UpdateGroupMember[]
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+}
+
+model UpdateGroupMember {
+  id        String      @id @default(cuid())
+  groupId   String
+  group     UpdateGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  updateId  String
+  update    Update      @relation(fields: [updateId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, updateId])
+}
+
+model AutomaticDeploymentRule {
+  id                 String               @id @default(cuid())
+  name               String               @unique
+  classifications    UpdateClassification[]
+  severities         UpdateSeverity[]
+  maxAgeDays         Int                  @default(30)
+  targetCollectionId String?
+  autoDeploy         Boolean              @default(false)
+  lastRunAt          DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+}
+
+model MaintenanceWindow {
+  id           String       @id @default(cuid())
+  name         String
+  collectionId String
+  dayOfWeek    Int?         // 0-6, null = daily
+  startHour    Int          // 0-23
+  durationMins Int
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model DeviceUpdateState {
+  id         String     @id @default(cuid())
+  deviceId   String
+  device     Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  updateId   String
+  update     Update     @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  state      UpdateState @default(Unknown)
+  lastScanAt DateTime?
+
+  @@unique([deviceId, updateId])
+}
 
 
 

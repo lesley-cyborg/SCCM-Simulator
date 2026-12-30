@@ -93,7 +93,7 @@ Concepts: software update point, synchronisation, software update groups, automa
 
 Schema additions: `Update`, `UpdateGroup`, `AutomaticDeploymentRule`, `MaintenanceWindow`, `UpdateDeployment`, `DeviceUpdateState`.
 
-- [ ] Seed an update catalogue with classifications, severity and release dates
+- [x] Seed an update catalogue with classifications, severity and release dates
 - [ ] SUP sync job adds new updates on a schedule (`wsyncmgr.log`)
 - [ ] ADR engine: filter updates by criteria, create or extend a group, deploy to a collection
 - [ ] Maintenance windows on collections; installs wait for a window unless past deadline
