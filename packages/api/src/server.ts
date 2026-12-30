@@ -22,6 +22,7 @@ import { applicationRoutes } from "./routes/console/applications.js";
 import { deploymentTypeRoutes } from "./routes/console/deploymentTypes.js";
 import { contentRoutes } from "./routes/console/contents.js";
 import { startSupSync } from "./services/supSync.js";
+import { mpUpdatesRoutes } from "./routes/mp/updates.js";
 
 
 export async function buildServer() {
@@ -53,6 +54,8 @@ export async function buildServer() {
   await app.register(applicationRoutes, { prefix: "/api/console" });
   await app.register(deploymentTypeRoutes, { prefix: "/api/console" });
   await app.register(contentRoutes, { prefix: "/api/console" });
+  await app.register(mpUpdatesRoutes, { prefix: "/api/mp" });
+
   
  if (process.env.NODE_ENV !== "test") {
     startDiscoveryService(app.db, app.clock);

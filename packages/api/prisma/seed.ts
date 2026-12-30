@@ -392,7 +392,23 @@ async function main() {
     },
   });
 
-
+    // 11. P4 Maintenance Window
+  await db.maintenanceWindow.upsert({
+    where: { name: "All Systems - Daily 2AM-4AM" }, // Simplified: we'll make it active now for the demo
+    update: {},
+    create: {
+      name: "All Systems - Daily Maintenance",
+      collectionId: allSystems.id,
+      dayOfWeek: null, // Daily
+      startHour: 0,    // 00:00 UTC
+      durationMins: 1440, // 24 hours (always active for demo purposes)
+    },
+  });
+  
+  // Force updates to be synced for immediate demo
+  await db.update.updateMany({ where: { synced: false }, data: { synced: true } });
+  
+  console.log("P4 Seed complete: Update catalogue synced and maintenance window created.");
   console.log("P4 Seed complete: Update catalogue and default ADR created.");
   console.log("P3 fault fixtures: Missing Content, Requirement Not Met");
   console.log("P3 Seed complete: Notepad++ application, content, and deployment created.");

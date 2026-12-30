@@ -61,3 +61,24 @@ export function isWithinMaintenanceWindow(
     return checkTotalMins >= startMins && checkTotalMins < endMins;
   });
 }
+
+export interface UpdatePolicyItem {
+  id: string;
+  kbArticleId: string;
+  title: string;
+  sizeBytes: number;
+  deadline: Date | null;
+}
+
+/**
+ * Pure function: Decides if an update can be installed right now.
+ * Installs are allowed if we are inside a maintenance window, OR if the deadline has passed.
+ */
+export function canInstallUpdate(
+  deadline: Date | null,
+  windows: MaintenanceWindowFacts[],
+  now: Date
+): boolean {
+  if (deadline && now >= deadline) return true; // Past deadline, install anytime
+  return isWithinMaintenanceWindow(windows, now);
+}

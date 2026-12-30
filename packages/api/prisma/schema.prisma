@@ -390,7 +390,7 @@ model AutomaticDeploymentRule {
 
 model MaintenanceWindow {
   id           String       @id @default(cuid())
-  name         String
+  name         String       @unique
   collectionId String
   dayOfWeek    Int?         // 0-6, null = daily
   startHour    Int          // 0-23

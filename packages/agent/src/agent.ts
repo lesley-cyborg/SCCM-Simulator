@@ -1,4 +1,4 @@
-import { buildClientInstallPlan, evaluateRequirements, isAppInstalled } from "@sccm/engine";
+import { buildClientInstallPlan, evaluateRequirements, isAppInstalled, canInstallUpdate } from "@sccm/engine";
 import { realMinutesAsSimMs, type Clock } from "@sccm/shared";
 
 const API = process.env.API_URL ?? "http://localhost:4000";
@@ -44,6 +44,7 @@ export async function runAgent({ deviceName, clock, speed, deviceOs }: AgentOpti
   // Timers for interleaved cycles (in simulated minutes)
   let nextHbInMins = 0;
   let nextAppInMins = 0;
+  let nextUpdateInMins = 0;
 
   console.log(`[Agent ${deviceName}] OS agent started (client installed: ${clientInstalled}).`);
 
@@ -176,18 +177,67 @@ export async function runAgent({ deviceName, clock, speed, deviceOs }: AgentOpti
       }
     }
 
+        // --- PHASE 4: Update Scan & Install (Every 60 sim mins) ---
+    if (nextUpdateInMins <= 0) {
+      try {
+        const policyRes = await fetch(`${API}/api/mp/updates/policy?name=${deviceName}`);
+        if (policyRes.ok) {
+          const { policy, maintenanceWindows } = await policyRes.json();
+          
+          for (const item of policy) {
+            // Check current state
+            const stateRes = await fetch(`${API}/api/mp/updates/${item.id}/state?name=${deviceName}`);
+            const currentState = stateRes.ok ? (await stateRes.json()).state : "Unknown";
+            
+            if (currentState === "Installed") continue;
+
+            await postLog(deviceName, { file: "ScanAgent.log", severity: 1, message: `Scanning for update ${item.kbArticleId}...`, at: clock.now().toISOString() });
+            await clock.sleep(2000); // Simulate scan delay
+            await postLog(deviceName, { file: "WUAHandler.log", severity: 1, message: `Update ${item.kbArticleId} evaluated as Required.`, at: clock.now().toISOString() });
+
+            // Check maintenance window
+            const canInstall = canInstallUpdate(item.deadline ? new Date(item.deadline) : null, maintenanceWindows, clock.now());
+            
+            if (!canInstall) {
+              await postLog(deviceName, { file: "UpdatesDeployment.log", severity: 2, message: `Update ${item.kbArticleId} installation deferred: outside maintenance window.`, at: clock.now().toISOString() });
+              continue;
+            }
+
+            // Simulate download and install
+            const downloadMs = Math.max(1000, Math.ceil(item.sizeBytes / (10 * 1024 * 1024)) * 1000);
+            await postLog(deviceName, { file: "UpdatesDeployment.log", severity: 1, message: `Starting installation of ${item.kbArticleId}...`, at: clock.now().toISOString() });
+            await clock.sleep(downloadMs);
+            
+            // Report success
+            const completeRes = await fetch(`${API}/api/mp/updates/install-complete`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: deviceName, updateId: item.id })
+            });
+
+            if (completeRes.ok) {
+              await postLog(deviceName, { file: "UpdatesDeployment.log", severity: 1, message: `Installation of ${item.kbArticleId} successful.`, at: clock.now().toISOString() });
+            }
+          }
+        }
+      } catch (err) {
+        // Ignore update fetch errors, wait for next cycle
+      }
+      nextUpdateInMins = 60; // Run again in 60 sim minutes
+    }
+
     // --- SLEEP: Interleave cycles ---
-    // Sleep for the minimum of the two timers, capped at 10 sim minutes
-    const sleepMins = Math.min(10, nextHbInMins, nextAppInMins);
+    const sleepMins = Math.min(10, nextHbInMins, nextAppInMins, nextUpdateInMins);
     if (sleepMins > 0) {
       await clock.sleep(sleepMins * 60 * 1000);
       nextHbInMins -= sleepMins;
       nextAppInMins -= sleepMins;
+      nextUpdateInMins -= sleepMins;
     } else {
-      // Fallback to prevent busy loop
       await clock.sleep(60 * 1000);
       nextHbInMins = 1;
       nextAppInMins = 1;
+      nextUpdateInMins = 1;
     }
   }
 }
