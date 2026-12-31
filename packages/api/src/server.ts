@@ -29,7 +29,8 @@ import { reportRoutes } from "./routes/console/reports.js";
 import { complianceRoutes } from "./routes/console/compliance.js";
 import { mpComplianceRoutes } from "./routes/mp/compliance.js";
 import { configItemRoutes } from "./routes/console/configItems.js";
-
+import { pxeRoutes } from "./routes/mp/pxe.js";
+import { taskSequenceRoutes } from "./routes/console/taskSequences.js";
 
 
 export async function buildServer() {
@@ -66,8 +67,11 @@ export async function buildServer() {
   await app.register(adrRoutes, { prefix: "/api/console" });
   await app.register(reportRoutes, { prefix: "/api/console" });
   await app.register(complianceRoutes, { prefix: "/api/console" });
+  await app.register(pxeRoutes, { prefix: "/api/mp" });
   await app.register(mpComplianceRoutes, { prefix: "/api/mp" });
   await app.register(configItemRoutes, { prefix: "/api/console" });
+  await app.register(taskSequenceRoutes, { prefix: "/api/console" });
+
 
  if (process.env.NODE_ENV !== "test") {
     startDiscoveryService(app.db, app.clock);
