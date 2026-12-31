@@ -15,5 +15,9 @@ export * from "./updates.js";
 export * from "./reports.js";
 export * from "./compliance/compliance.js";
 export * from "./tasksequence/taskSequence.js";
-
+export * from "./faults/types.js";
+export * from "./faults/library.js";
+export * from "./faults/contentDistribution.js";
+export * from "./faults/collectionLimiting.js";
+export * from "./faults/maintenanceWIndow.js";
 

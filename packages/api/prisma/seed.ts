@@ -514,6 +514,41 @@ async function main() {
     });
   }
 
+    // 15. P7 Scenarios
+  const scenarios = [
+    {
+      name: "App deployment stuck — content missing",
+      description: "A new application was deployed but devices can't install it. Diagnose using the console and logs.",
+      difficulty: "easy",
+      category: "application",
+      faultId: "content-not-distributed",
+    },
+    {
+      name: "Device missing from collection",
+      description: "A device should be in a collection based on its query rule, but it isn't. Find out why.",
+      difficulty: "medium",
+      category: "collection",
+      faultId: "collection-limiting-excludes",
+    },
+    {
+      name: "Updates deferred — no maintenance window",
+      description: "Required updates on a device are not installing. The agent reports they are deferred.",
+      difficulty: "medium",
+      category: "update",
+      faultId: "no-maintenance-window",
+    },
+  ];
+
+  for (const s of scenarios) {
+    await db.scenario.upsert({
+      where: { name: s.name },
+      update: {},
+      create: s,
+    });
+  }
+
+  
+  console.log("P7 Seed complete: 3 troubleshooting scenarios created.");
   console.log("P6 Seed complete: Boot images, OS images, and task sequence created.");
   console.log("P5 Seed complete: Config Items and Baselines created and deployed.");
   console.log("P5 Seed complete: Device facts created (NT-WS-042 has firewall disabled).");

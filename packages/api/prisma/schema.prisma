@@ -582,3 +582,59 @@ model TaskSequenceRun {
   @@unique([taskSequenceId, deviceId])
 }
 
+model Scenario {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  difficulty  String   // easy, medium, hard
+  category    String   // collection, application, update, compliance, osd, client
+  faultId     String
+  enabled     Boolean  @default(true)
+  runs        ScenarioRun[]
+  createdAt   DateTime @default(now())
+}
+
+model ScenarioRun {
+  id           String        @id @default(cuid())
+  scenarioId   String
+  scenario     Scenario      @relation(fields: [scenarioId], references: [id])
+  startedAt    DateTime
+  completedAt  DateTime?
+  status       String        @default("ACTIVE") // ACTIVE, COMPLETED, ABANDONED
+  score        Int           @default(100)
+  hintsUsed    Int           @default(0)
+  resolved     Boolean       @default(false)
+  ticket       Ticket?
+  hintUsages   HintUsage[]
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  scenarioRunId String       @unique
+  scenarioRun   ScenarioRun  @relation(fields: [scenarioRunId], references: [id], onDelete: Cascade)
+  subject       String
+  description   String
+  priority      String       // low, medium, high
+  status        String       @default("open") // open, in_progress, resolved
+  createdAt     DateTime
+  resolvedAt    DateTime?
+}
+
+model HintUsage {
+  id            String       @id @default(cuid())
+  scenarioRunId String
+  scenarioRun   ScenarioRun  @relation(fields: [scenarioRunId], references: [id], onDelete: Cascade)
+  hintIndex     Int
+  cost          Int
+  usedAt        DateTime
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  action       String   // scenario.start, hint.request, scenario.verify, scenario.abandon
+  target       String   // scenario ID or run ID
+  details      Json?
+  timestamp    DateTime @default(now())
+}
+
+

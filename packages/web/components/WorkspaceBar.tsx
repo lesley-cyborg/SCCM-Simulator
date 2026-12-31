@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Monitor, Package, Activity, Settings, BarChart3 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Monitor, Package, Activity, Settings, BarChart3, Disc, AlertTriangle } from "lucide-react";
+// ...
 
 interface WorkspaceItem {
   href: string;
@@ -24,6 +25,7 @@ export function WorkspaceBar() {
     { href: "/monitoring/client-status", label: "Monitoring", icon: Activity, match: "/monitoring", disabled: false },
     { href: "/administration/boundaries", label: "Administration", icon: Settings, match: "/administration", disabled: false },
     { href: "/reporting", label: "Reporting", icon: BarChart3, match: "/reporting", disabled: false },
+    { href: "/scenarios", label: "Scenarios", icon: AlertTriangle, match: "/scenarios", disabled: false },
 
   ];
 

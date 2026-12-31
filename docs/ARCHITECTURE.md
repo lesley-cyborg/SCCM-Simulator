@@ -155,6 +155,9 @@ Add a row whenever behaviour is simplified.
 | Task sequence variables | Full TS variable engine with conditions | Simplified to key-value store with basic condition evaluation |
 | Task sequence editor | Complex GUI with condition builders | Simplified list-based editor with variable conditions |
 | PXE password | Real encrypted password in AD | Optional plaintext password on deployment |
+| Fault injector | Real incidents from production | Synthetic faults applied to lab data |
+| Scoring | N/A | 100 base, −10 per hint, encourages diagnosis before help |
+
 
 
 ## Technology decisions
