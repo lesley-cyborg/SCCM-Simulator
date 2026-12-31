@@ -13,7 +13,7 @@ export * from "./distribution.js";
 export * from "./applications.js";
 export * from "./updates.js";
 export * from "./reports.js";
-
+export * from "./compliance/compliance.js";
 
 
 
