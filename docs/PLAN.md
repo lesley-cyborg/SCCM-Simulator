@@ -132,16 +132,16 @@ Schema additions: `BootImage`, `OsImage`, `TaskSequence`, `TaskSequenceStep`, `T
 - [x] PXE simulation for unknown computers, with a password option
 - [x] Deployment restricted to a collection, with a safeguard against targeting All Systems
 
-Faults: missing package; step condition always false; domain join account failing.
+- [] Faults: missing package; step condition always false; domain join account failing.
 
 **Done when:** a blank device runs every step in order, a failed step stops the sequence, and the failure is found from `smsts.log`.
 
 ## P7: Troubleshooting mode and integration
 
-- [ ] Fault injector: apply one hidden fault from the library to a lab scenario
-- [ ] Ticket model: each fault raises a ticket with a symptom only
-- [ ] Verification: the app checks that the cause is fixed, not just that the symptom is gone
-- [ ] Scoring and a hint system that points to the right log
+- [x] Fault injector: apply one hidden fault from the library to a lab scenario
+- [x] Ticket model: each fault raises a ticket with a symptom only
+- [x] Verification: the app checks that the cause is fixed, not just that the symptom is gone
+- [x] Scoring and a hint system that points to the right log
 - [ ] Integration with the Help Desk and AD simulator: tickets flow into the help desk, discovery can read AD users and OUs
 - [ ] Role-based administration with a limited help desk role and an audit trail of console actions
 
