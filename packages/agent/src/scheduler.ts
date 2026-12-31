@@ -1,11 +1,9 @@
 import { SimClock } from "@sccm/shared";
 import { runAgent } from "./agent.js";
+import { runPxePoller } from "./pxePoller.js";
 
 const API = process.env.API_URL ?? "http://localhost:4000";
 
-/**
- * Polls the site server health endpoint until it responds.
- */
 async function waitForApi() {
   console.log("[Scheduler] Waiting for site server...");
   while (true) {
@@ -23,7 +21,6 @@ async function waitForApi() {
 }
 
 export async function startScheduler() {
-  // 1. Wait for the API to be ready
   await waitForApi();
 
   const speed = Number(process.env.SIM_SPEED ?? 60);
@@ -31,7 +28,12 @@ export async function startScheduler() {
   console.log(`[Scheduler] Starting with SIM_SPEED=${speed} (1 real sec = ${speed} sim mins)`);
 
   try {
-    // 2. Fetch ALL devices using pagination (API strictly limits pageSize to 100)
+    // Spawn PXE poller for unknown computers
+    runPxePoller({ clock, speed }).catch((err) => {
+      console.error("[PXE Poller] crashed:", err);
+    });
+
+    // Fetch all devices
     let allDevices: any[] = [];
     let page = 1;
     let hasMore = true;
@@ -49,14 +51,13 @@ export async function startScheduler() {
     const discoveredDevices = allDevices.filter((d: any) => d.resourceId !== null && !d.agentOffline);
     console.log(`[Scheduler] Spawning agents for ${discoveredDevices.length} discovered devices...`);
 
-    // 3. Spawn an agent loop for each discovered device
+    // Spawn agent for each discovered device
     for (const device of discoveredDevices) {
-      // Fire and forget so they run concurrently
       runAgent({ 
         deviceName: device.name, 
         clock, 
         speed, 
-        deviceOs: device.os // <-- Added device OS for application requirements evaluation
+        deviceOs: device.os
       }).catch((err) => {
         console.error(`[Agent ${device.name}] crashed:`, err);
       });
