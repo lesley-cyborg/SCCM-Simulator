@@ -116,6 +116,7 @@ model Device {
   policyAssignments PolicyAssignment[]
   installedApps     InstalledApp[] 
   updateStates      DeviceUpdateState[]
+  deviceCompliance DeviceCompliance[]
 
   pushAccessDenied Boolean @default(false)
   agentOffline     Boolean @default(false)  
@@ -140,6 +141,7 @@ model Collection {
   rules       CollectionRule[]
   deployments Deployment[]
   maintenanceWindows MaintenanceWindow[] 
+  baselineDeployments BaselineDeployment[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -424,5 +426,75 @@ model DeviceFacts {
   localAdminsCount Int       @default(2)
   lastFactScan     DateTime?
   updatedAt        DateTime  @updatedAt
+}
+
+model ConfigItem {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  rules       ConfigRule[]
+  deviceCompliance DeviceCompliance[]
+  baselines   BaselineConfigItem[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model ConfigRule {
+  id                String     @id @default(cuid())
+  configItemId      String
+  configItem        ConfigItem @relation(fields: [configItemId], references: [id], onDelete: Cascade)
+  factField         String     // "firewallEnabled", "bitlockerEnabled", "localAdminsCount"
+  operator          String     // "equals", "lessThan", "greaterThan"
+  expectedValue     Json
+  remediationScript String?    // Simulated script text
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
+model Baseline {
+  id                     String                 @id @default(cuid())
+  name                   String                 @unique
+  description            String?
+  evaluationIntervalMins Int                    @default(1440)
+  configItems            BaselineConfigItem[]
+  deployments            BaselineDeployment[]
+  deviceCompliance       DeviceCompliance[]
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+}
+
+model BaselineConfigItem {
+  baselineId   String
+  baseline     Baseline   @relation(fields: [baselineId], references: [id], onDelete: Cascade)
+  configItemId String
+  configItem   ConfigItem @relation(fields: [configItemId], references: [id], onDelete: Cascade)
+
+  @@id([baselineId, configItemId])
+}
+
+model BaselineDeployment {
+  id                 String   @id @default(cuid())
+  baselineId         String
+  baseline           Baseline @relation(fields: [baselineId], references: [id], onDelete: Cascade)
+  collectionId       String
+  collection         Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  remediationEnabled Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model DeviceCompliance {
+  id                   String   @id @default(cuid())
+  deviceId             String
+  device               Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  baselineId           String
+  baseline             Baseline @relation(fields: [baselineId], references: [id], onDelete: Cascade)
+  configItemId         String
+  configItem           ConfigItem @relation(fields: [configItemId], references: [id], onDelete: Cascade)
+  isCompliant          Boolean
+  lastEvaluated        DateTime
+  remediationAttempted Boolean  @default(false)
+
+  @@unique([deviceId, baselineId, configItemId])
 }
 

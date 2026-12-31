@@ -423,7 +423,51 @@ async function main() {
     });
   }
 
+    // 13. P5 Config Items & Baselines
+  const firewallCI = await db.configItem.upsert({
+    where: { name: "Windows Firewall Enabled" },
+    update: {},
+    create: {
+      name: "Windows Firewall Enabled",
+      description: "Checks if the local firewall is enabled.",
+      rules: {
+        create: {
+          factField: "firewallEnabled",
+          operator: "equals",
+          expectedValue: true,
+        },
+      },
+    },
+  });
 
+  const baseline = await db.baseline.upsert({
+    where: { name: "Workstation Security Baseline" },
+    update: {},
+    create: {
+      name: "Workstation Security Baseline",
+      description: "Ensures basic security settings are applied.",
+      evaluationIntervalMins: 1440,
+      configItems: {
+        create: { configItemId: firewallCI.id },
+      },
+    },
+  });
+
+  // Deploy to All Systems with remediation enabled
+  const existingDeployment = await db.baselineDeployment.findFirst({
+    where: { baselineId: baseline.id, collectionId: allSystems.id },
+  });
+  if (!existingDeployment) {
+    await db.baselineDeployment.create({
+      data: {
+        baselineId: baseline.id,
+        collectionId: allSystems.id,
+        remediationEnabled: true,
+      },
+    });
+  }
+
+  console.log("P5 Seed complete: Config Items and Baselines created and deployed.");
   console.log("P5 Seed complete: Device facts created (NT-WS-042 has firewall disabled).");
   console.log("P4 Seed complete: Update catalogue synced and maintenance window created.");
   console.log("P4 Seed complete: Update catalogue and default ADR created.");

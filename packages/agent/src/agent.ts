@@ -1,5 +1,5 @@
-import { buildClientInstallPlan, evaluateRequirements, isAppInstalled, canInstallUpdate } from "@sccm/engine";
 import { realMinutesAsSimMs, type Clock } from "@sccm/shared";
+import { buildClientInstallPlan, evaluateRequirements, isAppInstalled, canInstallUpdate, evaluateConfigRule } from "@sccm/engine";
 
 const API = process.env.API_URL ?? "http://localhost:4000";
 
@@ -45,6 +45,7 @@ export async function runAgent({ deviceName, clock, speed, deviceOs }: AgentOpti
   let nextHbInMins = 0;
   let nextAppInMins = 0;
   let nextUpdateInMins = 0;
+  let nextComplianceInMins = 0;
 
   console.log(`[Agent ${deviceName}] OS agent started (client installed: ${clientInstalled}).`);
 
@@ -226,18 +227,109 @@ export async function runAgent({ deviceName, clock, speed, deviceOs }: AgentOpti
       nextUpdateInMins = 60; // Run again in 60 sim minutes
     }
 
+    // --- PHASE 5: Compliance Scan & Remediation (Every 30 sim mins) ---
+    if (nextComplianceInMins <= 0) {
+      try {
+        const policyRes = await fetch(`${API}/api/mp/compliance/policy?name=${deviceName}`);
+        if (policyRes.ok) {
+          const { policy } = await policyRes.json();
+          
+          for (const item of policy) {
+            // Fetch current facts for this device
+            const factsRes = await fetch(`${API}/api/mp/device-facts?name=${deviceName}`);
+            const facts = factsRes.ok ? await factsRes.json() : {};
+
+            for (const rule of item.rules) {
+              const result = evaluateConfigRule(
+                { id: rule.ruleId, configItemId: rule.configItemId, factField: rule.factField, operator: rule.operator, expectedValue: rule.expectedValue },
+                facts
+              );
+
+              await postLog(deviceName, { 
+                file: "DCMAgent.log", 
+                severity: result.isCompliant ? 1 : 2, 
+                message: `Evaluated ${rule.configItemName}: Compliant=${result.isCompliant}, Actual=${JSON.stringify(result.actualValue)}`, 
+                at: clock.now().toISOString() 
+              });
+
+              // Report state
+              await fetch(`${API}/api/mp/compliance/report`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: deviceName,
+                  baselineId: item.baselineId,
+                  configItemId: rule.configItemId,
+                  isCompliant: result.isCompliant,
+                  actualValue: result.actualValue,
+                })
+              });
+
+              // Remediate if not compliant, remediation is enabled, and it can be remediated
+              if (!result.isCompliant && item.remediationEnabled && result.canRemediate) {
+                await postLog(deviceName, { 
+                  file: "DCMAgent.log", 
+                  severity: 1, 
+                  message: `Attempting remediation for ${rule.configItemName}...`, 
+                  at: clock.now().toISOString() 
+                });
+                await clock.sleep(2000); // Simulate remediation delay
+
+                await fetch(`${API}/api/mp/compliance/remediate`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    name: deviceName,
+                    configItemId: rule.configItemId,
+                    factField: rule.factField,
+                    newValue: rule.expectedValue,
+                  })
+                });
+
+                // Re-evaluate after remediation
+                const newFactsRes = await fetch(`${API}/api/mp/device-facts?name=${deviceName}`);
+                const newFacts = newFactsRes.ok ? await newFactsRes.json() : {};
+                const newResult = evaluateConfigRule(
+                  { id: rule.ruleId, configItemId: rule.configItemId, factField: rule.factField, operator: rule.operator, expectedValue: rule.expectedValue },
+                  newFacts
+                );
+
+                await fetch(`${API}/api/mp/compliance/report`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    name: deviceName,
+                    baselineId: item.baselineId,
+                    configItemId: rule.configItemId,
+                    isCompliant: newResult.isCompliant,
+                    actualValue: newResult.actualValue,
+                    remediationAttempted: true,
+                  })
+                });
+              }
+            }
+          }
+        }
+      } catch (err) {
+        // Ignore compliance fetch errors, wait for next cycle
+      }
+      nextComplianceInMins = 30; // Run again in 30 sim minutes
+    }
+
     // --- SLEEP: Interleave cycles ---
-    const sleepMins = Math.min(10, nextHbInMins, nextAppInMins, nextUpdateInMins);
+    const sleepMins = Math.min(10, nextHbInMins, nextAppInMins, nextUpdateInMins, nextComplianceInMins);
     if (sleepMins > 0) {
       await clock.sleep(sleepMins * 60 * 1000);
       nextHbInMins -= sleepMins;
       nextAppInMins -= sleepMins;
       nextUpdateInMins -= sleepMins;
+      nextComplianceInMins -= sleepMins;
     } else {
       await clock.sleep(60 * 1000);
       nextHbInMins = 1;
       nextAppInMins = 1;
       nextUpdateInMins = 1;
+      nextComplianceInMins = 1;
     }
   }
 }

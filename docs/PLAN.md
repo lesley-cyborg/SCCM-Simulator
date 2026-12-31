@@ -111,8 +111,8 @@ Concepts: configuration items, baselines, remediation, reports.
 Schema additions: `ConfigItem`, `ConfigRule`, `Baseline`, `BaselineDeployment`, `DeviceCompliance`, device facts (firewall, BitLocker, local admins).
 
 - [x] Device facts model so rules have something to check
-- [ ] Config items with rules (registry or script style) and optional remediation
-- [ ] Baselines, deployed to collections with an evaluation schedule (`DCMAgent.log`)
+- [x] Config items with rules (registry or script style) and optional remediation
+- [x] Baselines, deployed to collections with an evaluation schedule (`DCMAgent.log`)
 - [x] Compliance aggregation and a report page for baselines, patch status and application status
 - [x] CSV export with timestamps, useful as audit evidence
 
