@@ -117,6 +117,7 @@ model Device {
   installedApps     InstalledApp[] 
   updateStates      DeviceUpdateState[]
   deviceCompliance DeviceCompliance[]
+  taskSequenceRuns TaskSequenceRun[]
 
   pushAccessDenied Boolean @default(false)
   agentOffline     Boolean @default(false)  
@@ -142,6 +143,7 @@ model Collection {
   deployments Deployment[]
   maintenanceWindows MaintenanceWindow[] 
   baselineDeployments BaselineDeployment[]
+  taskSequenceDeployments TaskSequenceDeployment[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -496,5 +498,87 @@ model DeviceCompliance {
   remediationAttempted Boolean  @default(false)
 
   @@unique([deviceId, baselineId, configItemId])
+}
+
+model BootImage {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  version     String
+  sizeBytes   BigInt      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  taskSequences TaskSequence[]
+}
+
+model OsImage {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  version     String
+  sizeBytes   BigInt      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  taskSequences TaskSequence[]
+}
+
+model TaskSequence {
+  id          String             @id @default(cuid())
+  name        String             @unique
+  description String?
+  bootImageId String
+  bootImage   BootImage          @relation(fields: [bootImageId], references: [id])
+  osImageId   String
+  osImage     OsImage            @relation(fields: [osImageId], references: [id])
+  steps       TaskSequenceStep[]
+  deployments TaskSequenceDeployment[]
+  runs        TaskSequenceRun[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model TaskSequenceStep {
+  id               String         @id @default(cuid())
+  taskSequenceId   String
+  taskSequence     TaskSequence   @relation(fields: [taskSequenceId], references: [id], onDelete: Cascade)
+  order            Int
+  stepType         String         // "partition", "applyOs", "applyDrivers", "installApplication", "joinDomain", "installClient"
+  name             String
+  continueOnError  Boolean        @default(false)
+  condition        Json?          // e.g., { variable: "OSDComputerName", operator: "equals", value: "WIN11-PC" }
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([taskSequenceId, order])
+}
+
+model TaskSequenceDeployment {
+  id               String         @id @default(cuid())
+  taskSequenceId   String
+  taskSequence     TaskSequence   @relation(fields: [taskSequenceId], references: [id], onDelete: Cascade)
+  collectionId     String
+  collection       Collection     @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  pxePassword      String?        // null = no password required
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([taskSequenceId, collectionId])
+}
+
+model TaskSequenceRun {
+  id               String         @id @default(cuid())
+  taskSequenceId   String
+  taskSequence     TaskSequence   @relation(fields: [taskSequenceId], references: [id], onDelete: Cascade)
+  deviceId         String
+  device           Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  status           String         @default("PENDING") // PENDING, RUNNING, SUCCESS, FAILED
+  variables        Json           @default("{}")
+  currentStep      Int            @default(0)
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([taskSequenceId, deviceId])
 }
 

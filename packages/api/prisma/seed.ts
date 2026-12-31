@@ -467,6 +467,54 @@ async function main() {
     });
   }
 
+    // 14. P6 Boot Images, OS Images, and Task Sequence
+  const bootImage = await db.bootImage.upsert({
+    where: { name: "WinPE 10.0.22621.1" },
+    update: {},
+    create: { name: "WinPE 10.0.22621.1", version: "10.0.22621.1", sizeBytes: 500_000_000 },
+  });
+
+  const osImage = await db.osImage.upsert({
+    where: { name: "Windows 11 Enterprise 24H2" },
+    update: {},
+    create: { name: "Windows 11 Enterprise 24H2", version: "10.0.26100", sizeBytes: 5_000_000_000 },
+  });
+
+  const ts = await db.taskSequence.upsert({
+    where: { name: "Deploy Windows 11 Enterprise" },
+    update: {},
+    create: {
+      name: "Deploy Windows 11 Enterprise",
+      description: "Standard task sequence for deploying Windows 11 to new devices.",
+      bootImageId: bootImage.id,
+      osImageId: osImage.id,
+      steps: {
+        create: [
+          { order: 0, stepType: "partition", name: "Partition Disk (UEFI)", continueOnError: false },
+          { order: 1, stepType: "applyOs", name: "Apply Windows 11 Image", continueOnError: false },
+          { order: 2, stepType: "applyDrivers", name: "Apply Network Drivers", continueOnError: true },
+          { order: 3, stepType: "joinDomain", name: "Join novatide.local Domain", continueOnError: false },
+          { order: 4, stepType: "installClient", name: "Install Configuration Manager Client", continueOnError: false },
+        ],
+      },
+    },
+  });
+
+  // Deploy to "All Unknown Computers" collection (created in P2)
+  const allUnknownComputers = await db.collection.findUnique({ where: { name: "All Unknown Computers" } });
+  if (allUnknownComputers) {
+    await db.taskSequenceDeployment.upsert({
+      where: { taskSequenceId_collectionId: { taskSequenceId: ts.id, collectionId: allUnknownComputers.id } },
+      update: {},
+      create: {
+        taskSequenceId: ts.id,
+        collectionId: allUnknownComputers.id,
+        pxePassword: null, // No password for demo
+      },
+    });
+  }
+
+  console.log("P6 Seed complete: Boot images, OS images, and task sequence created.");
   console.log("P5 Seed complete: Config Items and Baselines created and deployed.");
   console.log("P5 Seed complete: Device facts created (NT-WS-042 has firewall disabled).");
   console.log("P4 Seed complete: Update catalogue synced and maintenance window created.");
