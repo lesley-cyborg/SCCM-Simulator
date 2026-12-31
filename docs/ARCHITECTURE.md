@@ -146,6 +146,8 @@ Add a row whenever behaviour is simplified.
 | Supersedence | Complex dependency graphs | Deferred to P4 |
 | Maintenance windows | Complex iCal/RRULE with exceptions | Simplified to dayOfWeek, startHour, durationMins |
 | ADR execution | Creates groups and deployments on schedule | Step 1 evaluates matches; Step 2 executes deployments |
+| Reporting | SSRS or Power BI integration | In-app aggregated dashboards with CSV export |
+
 
 
 ## Technology decisions

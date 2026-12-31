@@ -1,5 +1,5 @@
 import { apiGet } from "@/lib/api";
-import { DeploymentTypeWizard } from "@/components/DeploymentTypeWizard.jsx";
+import { DeploymentTypeWizard } from "@/components/DeploymentTypeWizard";
 
 export default async function NewDeploymentTypePage({ params }: { params: { id: string } }) {
   const { data: contents } = await apiGet<{ data: { id: string; name: string }[] }>("/api/console/contents?pageSize=100");
