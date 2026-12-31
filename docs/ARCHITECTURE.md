@@ -150,6 +150,10 @@ Add a row whenever behaviour is simplified.
 | Configuration Item remediation | Real scripts, registry edits, or WMI changes | Simulated by API call updating DeviceFacts |
 | Config item types | Windows 10, Custom, Script, etc. | Simple fact-based rules (firewall, BitLocker, local admins) |
 | Remediation | PowerShell scripts, registry edits | Simulated via API call updating DeviceFacts |
+| Task sequence conditions | WMI queries, registry checks, file existence | Simplified to variable equality checks |
+| PXE boot | Real network boot via DHCP/UDP | Simulated via API polling |
+
+
 
 
 ## Technology decisions

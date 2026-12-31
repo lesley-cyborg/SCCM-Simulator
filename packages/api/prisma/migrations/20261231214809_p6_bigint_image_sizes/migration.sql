@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "BootImage" ALTER COLUMN "sizeBytes" SET DATA TYPE BIGINT;
+
+-- AlterTable
+ALTER TABLE "OsImage" ALTER COLUMN "sizeBytes" SET DATA TYPE BIGINT;
