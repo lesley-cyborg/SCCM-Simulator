@@ -392,9 +392,9 @@ async function main() {
     },
   });
 
-    // 11. P4 Maintenance Window
+  // 11. P4 Maintenance Window
   await db.maintenanceWindow.upsert({
-    where: { name: "All Systems - Daily 2AM-4AM" }, // Simplified: we'll make it active now for the demo
+    where: { name: "All Systems - Daily Maintenance" }, // <-- FIX: Match the create name
     update: {},
     create: {
       name: "All Systems - Daily Maintenance",
@@ -423,7 +423,7 @@ async function main() {
     });
   }
 
-  
+
   console.log("P5 Seed complete: Device facts created (NT-WS-042 has firewall disabled).");
   console.log("P4 Seed complete: Update catalogue synced and maintenance window created.");
   console.log("P4 Seed complete: Update catalogue and default ADR created.");
