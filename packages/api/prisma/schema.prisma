@@ -138,6 +138,8 @@ model Collection {
   members     CollectionMember[]
   rules       CollectionRule[]
   deployments Deployment[]
+  maintenanceWindows MaintenanceWindow[] 
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
@@ -392,6 +394,7 @@ model MaintenanceWindow {
   id           String       @id @default(cuid())
   name         String       @unique
   collectionId String
+  collection   Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   dayOfWeek    Int?         // 0-6, null = daily
   startHour    Int          // 0-23
   durationMins Int
