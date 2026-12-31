@@ -153,7 +153,8 @@ Add a row whenever behaviour is simplified.
 | Task sequence conditions | WMI queries, registry checks, file existence | Simplified to variable equality checks |
 | PXE boot | Real network boot via DHCP/UDP | Simulated via API polling every 30 sim seconds |
 | Task sequence variables | Full TS variable engine with conditions | Simplified to key-value store with basic condition evaluation |
-
+| Task sequence editor | Complex GUI with condition builders | Simplified list-based editor with variable conditions |
+| PXE password | Real encrypted password in AD | Optional plaintext password on deployment |
 
 
 ## Technology decisions

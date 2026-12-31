@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2, FileText, Activity, Package, Send, Download, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Shield } from "lucide-react";
-
+import { Disc, ListTree } from "lucide-react";
 
 interface TreeNode {
   label: string;
@@ -46,6 +46,13 @@ const TREES: Record<string, { title: string; nodes: TreeNode[] }> = {
         { label: "Applications", href: "/software/applications", icon: Package },
         { label: "Software Updates", href: "/software/updates", icon: Download }, // Import Download from lucide-react
       ],
+  },
+  osd: {
+    title: "Operating System Deployment",
+    nodes: [
+      { label: "Task Sequences", href: "/osd/task-sequences", icon: ListTree },
+      { label: "PXE Deployments", href: "/monitoring/pxe", icon: Disc },
+    ],
   },
 
 
