@@ -23,6 +23,10 @@ import { deploymentTypeRoutes } from "./routes/console/deploymentTypes.js";
 import { contentRoutes } from "./routes/console/contents.js";
 import { startSupSync } from "./services/supSync.js";
 import { mpUpdatesRoutes } from "./routes/mp/updates.js";
+import { updateRoutes } from "./routes/console/updates.js";
+import { adrRoutes } from "./routes/console/adrs.js";
+import { reportRoutes } from "./routes/console/reports.js";
+
 
 
 export async function buildServer() {
@@ -55,8 +59,10 @@ export async function buildServer() {
   await app.register(deploymentTypeRoutes, { prefix: "/api/console" });
   await app.register(contentRoutes, { prefix: "/api/console" });
   await app.register(mpUpdatesRoutes, { prefix: "/api/mp" });
+  await app.register(updateRoutes, { prefix: "/api/console" });
+  await app.register(adrRoutes, { prefix: "/api/console" });
+  await app.register(reportRoutes, { prefix: "/api/console" });
 
-  
  if (process.env.NODE_ENV !== "test") {
     startDiscoveryService(app.db, app.clock);
     startCollectionEvaluationService(app.db, app.clock);

@@ -5,21 +5,18 @@ export async function mpUpdatesRoutes(app: FastifyInstance) {
   // Agent fetches applicable updates and collection maintenance windows
   app.get("/updates/policy", async (request, reply) => {
     const query = MpPolicyQuerySchema.parse(request.query);
-    const device = await app.db.device.findUnique({ 
-      where: { name: query.name },
-      include: { 
-        collectionMembers: { 
-          include: { 
-            collection: { include: { maintenanceWindows: true } } 
-          } 
-        }
-      }
-    });
+    const device = await app.db.device.findUnique({ where: { name: query.name } });
     if (!device) return reply.status(404).send({ error: "Unknown device" });
+
+    // Query CollectionMember directly to get the device's collections
+    const memberships = await app.db.collectionMember.findMany({
+      where: { deviceId: device.id },
+      include: { collection: { include: { maintenanceWindows: true } } },
+    });
 
     // Gather all maintenance windows from device's collections
     const windows: { dayOfWeek: number | null; startHour: number; durationMins: number }[] = [];
-    for (const membership of device.collectionMembers) {
+    for (const membership of memberships) {
       for (const mw of membership.collection.maintenanceWindows) {
         windows.push({ 
           dayOfWeek: mw.dayOfWeek, 
