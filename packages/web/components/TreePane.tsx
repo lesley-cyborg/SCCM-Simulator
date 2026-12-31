@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2, FileText, Activity, Package, Send, Download } from "lucide-react";
+import { ChevronRight, Monitor, Folder, Server, Map, Network, Settings2, FileText, Activity, Package, Send, Download, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Shield } from "lucide-react";
+
 
 interface TreeNode {
   label: string;
@@ -13,11 +15,14 @@ interface TreeNode {
 
 const TREES: Record<string, { title: string; nodes: TreeNode[] }> = {
   assets: {
-    title: "Assets and Compliance",
-    nodes: [
-      { label: "Devices", href: "/assets/devices", icon: Monitor },
-      { label: "Device Collections", href: "/assets/collections", icon: Folder },
-    ],
+      title: "Assets and Compliance",
+      nodes: [
+        { label: "Devices", href: "/assets/devices", icon: Monitor },
+        { label: "Users", href: "/assets/users", icon: Users },
+        { label: "Device Collections", href: "/assets/collections", icon: Folder },
+        { label: "User Collections", href: "/assets/user-collections", icon: Folder },
+        { label: "Compliance Settings", href: "/assets/compliance", icon: Shield }, // ADD THIS
+      ],
   },
   administration: {
     title: "Administration",
@@ -35,13 +40,14 @@ const TREES: Record<string, { title: string; nodes: TreeNode[] }> = {
       { label: "Deployments", href: "/monitoring/deployments", icon: Send }, // Add this line (import Send from lucide-react at the top)
     ],
   },
-software: {
-    title: "Software Library",
-    nodes: [
-      { label: "Applications", href: "/software/applications", icon: Package },
-      { label: "Software Updates", href: "/software/updates", icon: Download }, // Import Download from lucide-react
-    ],
+  software: {
+      title: "Software Library",
+      nodes: [
+        { label: "Applications", href: "/software/applications", icon: Package },
+        { label: "Software Updates", href: "/software/updates", icon: Download }, // Import Download from lucide-react
+      ],
   },
+
 
 
 
