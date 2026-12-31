@@ -126,11 +126,11 @@ Concepts: boot images, task sequences, PXE, unknown computers, variables, error 
 
 Schema additions: `BootImage`, `OsImage`, `TaskSequence`, `TaskSequenceStep`, `TaskSequenceVariable`, `TaskSequenceRun`.
 
-- [ ] Task sequence editor with ordered steps and conditions
-- [ ] Step types: partition, apply OS, apply drivers, install application, join domain, install client
-- [ ] Runner on the agent with per-step logging (`smsts.log`), variables and continue-on-error
-- [ ] PXE simulation for unknown computers, with a password option
-- [ ] Deployment restricted to a collection, with a safeguard against targeting All Systems
+- [x] Task sequence editor with ordered steps and conditions
+- [x] Step types: partition, apply OS, apply drivers, install application, join domain, install client
+- [x] Runner on the agent with per-step logging (`smsts.log`), variables and continue-on-error
+- [x] PXE simulation for unknown computers, with a password option
+- [x] Deployment restricted to a collection, with a safeguard against targeting All Systems
 
 Faults: missing package; step condition always false; domain join account failing.
 
