@@ -105,6 +105,7 @@ model Device {
   clientSettings        ClientSettingProfile? @relation(fields: [clientSettingsId], references: [id])
   clientPushRequestedAt DateTime?
   clientInstalledAt     DateTime?
+  deviceFacts      DeviceFacts?
   
   // --- Relations ---
   primaryUserId     String?
@@ -414,5 +415,14 @@ model DeviceUpdateState {
   @@unique([deviceId, updateId])
 }
 
-
+model DeviceFacts {
+  id               String    @id @default(cuid())
+  deviceId         String    @unique
+  device           Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  firewallEnabled  Boolean   @default(true)
+  bitlockerEnabled Boolean   @default(false)
+  localAdminsCount Int       @default(2)
+  lastFactScan     DateTime?
+  updatedAt        DateTime  @updatedAt
+}
 

@@ -94,13 +94,13 @@ Concepts: software update point, synchronisation, software update groups, automa
 Schema additions: `Update`, `UpdateGroup`, `AutomaticDeploymentRule`, `MaintenanceWindow`, `UpdateDeployment`, `DeviceUpdateState`.
 
 - [x] Seed an update catalogue with classifications, severity and release dates
-- [ ] SUP sync job adds new updates on a schedule (`wsyncmgr.log`)
-- [ ] ADR engine: filter updates by criteria, create or extend a group, deploy to a collection
-- [ ] Maintenance windows on collections; installs wait for a window unless past deadline
-- [ ] Agent: update scan (`ScanAgent.log`, `WUAHandler.log`), install and reboot handling (`UpdatesDeployment.log`)
-- [ ] Patch compliance view per update and per device
+- [x] SUP sync job adds new updates on a schedule (`wsyncmgr.log`)
+- [x] ADR engine: filter updates by criteria, create or extend a group, deploy to a collection
+- [x] Maintenance windows on collections; installs wait for a window unless past deadline
+- [x] Agent: update scan (`ScanAgent.log`, `WUAHandler.log`), install and reboot handling (`UpdatesDeployment.log`)
+- [x] Patch compliance view per update and per device
 
-Faults: device in no maintenance window; ADR targets the wrong collection; scan never completes.
+- [x] Faults: device in no maintenance window; ADR targets the wrong collection; scan never completes.
 
 **Done when:** a patch is held until the window opens, installed before its deadline on pilot devices first, and reported as compliant.
 
@@ -110,11 +110,11 @@ Concepts: configuration items, baselines, remediation, reports.
 
 Schema additions: `ConfigItem`, `ConfigRule`, `Baseline`, `BaselineDeployment`, `DeviceCompliance`, device facts (firewall, BitLocker, local admins).
 
-- [ ] Device facts model so rules have something to check
+- [x] Device facts model so rules have something to check
 - [ ] Config items with rules (registry or script style) and optional remediation
 - [ ] Baselines, deployed to collections with an evaluation schedule (`DCMAgent.log`)
-- [ ] Compliance aggregation and a report page for baselines, patch status and application status
-- [ ] CSV export with timestamps, useful as audit evidence
+- [x] Compliance aggregation and a report page for baselines, patch status and application status
+- [x] CSV export with timestamps, useful as audit evidence
 
 Faults: firewall disabled on a device; remediation turned off; a rule that evaluates the wrong setting.
 

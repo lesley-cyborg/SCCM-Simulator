@@ -407,7 +407,24 @@ async function main() {
   
   // Force updates to be synced for immediate demo
   await db.update.updateMany({ where: { synced: false }, data: { synced: true } });
+
+  // 12. P5 Device Facts (Seed one device with a fault for later baseline demo)
+  for (const d of await db.device.findMany({ take: 5 })) {
+    await db.deviceFacts.upsert({
+      where: { deviceId: d.id },
+      update: {},
+      create: {
+        deviceId: d.id,
+        firewallEnabled: d.name === "NT-WS-042" ? false : true, // Fault: firewall disabled
+        bitlockerEnabled: true,
+        localAdminsCount: d.name === "NT-WS-042" ? 3 : 1,
+        lastFactScan: new Date(),
+      },
+    });
+  }
+
   
+  console.log("P5 Seed complete: Device facts created (NT-WS-042 has firewall disabled).");
   console.log("P4 Seed complete: Update catalogue synced and maintenance window created.");
   console.log("P4 Seed complete: Update catalogue and default ADR created.");
   console.log("P3 fault fixtures: Missing Content, Requirement Not Met");
