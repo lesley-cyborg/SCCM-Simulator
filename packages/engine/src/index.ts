@@ -20,4 +20,7 @@ export * from "./faults/library.js";
 export * from "./faults/contentDistribution.js";
 export * from "./faults/collectionLimiting.js";
 export * from "./faults/maintenanceWIndow.js";
+export * from "./faults/firewallDisabled.js";
+export * from "./faults/tsStepFails.js";
+export * from "./faults/agentoffline.js";
 

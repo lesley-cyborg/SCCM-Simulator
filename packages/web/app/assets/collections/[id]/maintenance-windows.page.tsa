@@ -1,0 +1,63 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+export default function MaintenanceWindowsPage({ params }: { params: { id: string } }) {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [dayOfWeek, setDayOfWeek] = useState<number | null>(null);
+  const [startHour, setStartHour] = useState(0);
+  const [durationMins, setDurationMins] = useState(60);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function create() {
+    setBusy(true);
+    const res = await fetch(`${API}/api/console/maintenance-windows`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collectionId: params.id, name, dayOfWeek, startHour, durationMins }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setMsg("Maintenance window created.");
+      router.refresh();
+    } else {
+      const body = await res.json();
+      setMsg(body.error ?? "Create failed");
+    }
+  }
+
+  return (
+    <>
+      <section className="list">
+        <div className="pane-header"><span>Add Maintenance Window</span></div>
+        <div className="list-scroll" style={{ padding: 14 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 480 }}>
+            <label>Name<input value={name} onChange={(e) => setName(e.target.value)} style={{ width: "100%" }} /></label>
+            <label>Day of Week (null = daily)
+              <select value={dayOfWeek ?? ""} onChange={(e) => setDayOfWeek(e.target.value === "" ? null : Number(e.target.value))}>
+                <option value="">Daily</option>
+                <option value="0">Sunday</option>
+                <option value="1">Monday</option>
+                <option value="2">Tuesday</option>
+                <option value="3">Wednesday</option>
+                <option value="4">Thursday</option>
+                <option value="5">Friday</option>
+                <option value="6">Saturday</option>
+              </select>
+            </label>
+            <label>Start Hour (0-23)<input type="number" min={0} max={23} value={startHour} onChange={(e) => setStartHour(Number(e.target.value))} /></label>
+            <label>Duration (mins)<input type="number" min={1} value={durationMins} onChange={(e) => setDurationMins(Number(e.target.value))} /></label>
+          </div>
+          <button className="btn btn-primary" disabled={busy || !name.trim()} onClick={create} style={{ marginTop: 12 }}>
+            {busy ? "Creating…" : "Create"}
+          </button>
+          {msg && <p className="mono" style={{ marginTop: 8 }}>{msg}</p>}
+        </div>
+      </section>
+    </>
+  );
+}
