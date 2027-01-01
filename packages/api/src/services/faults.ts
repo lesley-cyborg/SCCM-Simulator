@@ -145,6 +145,25 @@ export async function gatherFaultFacts(
       });
       return { hasMaintenanceWindow: windowCount > 0, updatesInstalled: installedCount > 0 };
     }
+        case "firewall-disabled": {
+      const device = await db.device.findFirst({ where: { name: "NT-WS-042" } });
+      if (!device) return { firewallEnabled: false };
+      const facts = await db.deviceFacts.findUnique({ where: { deviceId: device.id } });
+      return { firewallEnabled: facts?.firewallEnabled ?? false };
+    }
+    case "ts-step-fails": {
+      // Find the most recent failed TS run
+      const run = await db.taskSequenceRun.findFirst({
+        where: { status: "FAILED" },
+        orderBy: { startedAt: "desc" },
+      });
+      return { tsRunSucceeded: run?.status === "SUCCESS" };
+    }
+    case "agent-offline": {
+      const device = await db.device.findFirst({ where: { name: "NT-WS-030" } });
+      if (!device) return { agentOffline: true, clientStateActive: false };
+      return { agentOffline: device.agentOffline, clientStateActive: device.clientState === "ACTIVE" };
+    }
     default:
       return {};
   }

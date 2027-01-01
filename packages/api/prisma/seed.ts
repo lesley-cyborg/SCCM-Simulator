@@ -547,7 +547,66 @@ async function main() {
     });
   }
 
+    // 16. P7 Extended Scenarios
+  const extendedScenarios = [
+    {
+      name: "Firewall disabled, remediation off",
+      description: "A device is non-compliant for firewall settings, but the baseline isn't fixing it. Find out why.",
+      difficulty: "medium",
+      category: "compliance",
+      faultId: "firewall-disabled",
+    },
+    {
+      name: "Task sequence step always fails",
+      description: "A new OS deployment is failing on the domain join step. Investigate smsts.log and the TS variables.",
+      difficulty: "hard",
+      category: "osd",
+      faultId: "ts-step-fails",
+    },
+    {
+      name: "Agent offline on a device",
+      description: "A device is showing as inactive. Heartbeat discovery hasn't reported in days.",
+      difficulty: "easy",
+      category: "client",
+      faultId: "agent-offline",
+    },
+  ];
+
+  for (const s of extendedScenarios) {
+    await db.scenario.upsert({
+      where: { name: s.name },
+      update: {},
+      create: s,
+    });
+  }
+
+  // Ensure NT-WS-042 has firewall disabled for the compliance scenario
+  const ws042 = await db.device.findFirst({ where: { name: "NT-WS-042" } });
+  if (ws042) {
+    await db.deviceFacts.upsert({
+      where: { deviceId: ws042.id },
+      update: { firewallEnabled: false },
+      create: {
+        deviceId: ws042.id,
+        firewallEnabled: false,
+        bitlockerEnabled: true,
+        localAdminsCount: 2,
+        lastFactScan: new Date(),
+      },
+    });
+  }
+
+  // Ensure NT-WS-030 is offline for the client scenario
+  const ws030 = await db.device.findFirst({ where: { name: "NT-WS-030" } });
+  if (ws030) {
+    await db.device.update({
+      where: { id: ws030.id },
+      data: { agentOffline: true, clientState: "INACTIVE" },
+    });
+  }
+
   
+  console.log("P7 Seed complete: 6 troubleshooting scenarios created.");
   console.log("P7 Seed complete: 3 troubleshooting scenarios created.");
   console.log("P6 Seed complete: Boot images, OS images, and task sequence created.");
   console.log("P5 Seed complete: Config Items and Baselines created and deployed.");

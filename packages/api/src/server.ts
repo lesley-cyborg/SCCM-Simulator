@@ -32,6 +32,7 @@ import { configItemRoutes } from "./routes/console/configItems.js";
 import { pxeRoutes } from "./routes/mp/pxe.js";
 import { taskSequenceRoutes } from "./routes/console/taskSequences.js";
 import { scenarioRoutes } from "./routes/console/scenarios.js";
+import { fixActionRoutes } from "./routes/console/fixActions.js";
 
 
 export async function buildServer() {
@@ -73,6 +74,7 @@ export async function buildServer() {
   await app.register(configItemRoutes, { prefix: "/api/console" });
   await app.register(taskSequenceRoutes, { prefix: "/api/console" });
   await app.register(scenarioRoutes, { prefix: "/api/console" });
+  await app.register(fixActionRoutes, { prefix: "/api/console" });
 
  if (process.env.NODE_ENV !== "test") {
     startDiscoveryService(app.db, app.clock);

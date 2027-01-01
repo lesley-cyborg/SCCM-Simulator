@@ -142,6 +142,8 @@ Schema additions: `BootImage`, `OsImage`, `TaskSequence`, `TaskSequenceStep`, `T
 - [x] Ticket model: each fault raises a ticket with a symptom only
 - [x] Verification: the app checks that the cause is fixed, not just that the symptom is gone
 - [x] Scoring and a hint system that points to the right log
+- [x] Console actions to fix faults (distribute content, install client, add maintenance window, enable remediation)
+- [x] Guided tour for first-time learners
 - [ ] Integration with the Help Desk and AD simulator: tickets flow into the help desk, discovery can read AD users and OUs
 - [ ] Role-based administration with a limited help desk role and an audit trail of console actions
 

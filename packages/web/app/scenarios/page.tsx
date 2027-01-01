@@ -38,15 +38,24 @@ export default function ScenariosPage() {
     <>
       <section className="list">
         <div className="pane-header"><span>Troubleshooting Scenarios</span></div>
+        
+        {/* Always show the guided tour link at the top */}
+        <div style={{ padding: 12, background: "#e3f2fd", borderBottom: "1px solid var(--pane-border)" }}>
+          <strong>New to scenarios?</strong>{" "}
+          <Link href="/scenarios/tour" style={{ textDecoration: "underline" }}>Take the guided tour</Link>
+        </div>
+
+        {/* Show active run banner only if a run is in progress */}
         {activeRuns.length > 0 && (
           <div style={{ padding: 12, background: "#fff8e1", borderBottom: "1px solid var(--pane-border)" }}>
             <strong>Active Run:</strong>{" "}
-            <Link href={`/scenarios/runs/${activeRuns[0].id}`}>
+            <Link href={`/scenarios/runs/${activeRuns[0].id}`} style={{ textDecoration: "underline" }}>
               {activeRuns[0].ticket?.subject ?? activeRuns[0].scenario.name}
             </Link>
             <span className="mono" style={{ marginLeft: 12 }}>Score: {activeRuns[0].score}</span>
           </div>
         )}
+        
         <div className="list-scroll">
           <table className="list-table">
             <thead><tr><th>Name</th><th>Category</th><th>Difficulty</th><th></th></tr></thead>
