@@ -53,4 +53,7 @@ jobs:
 
       - run: pnpm --filter @sccm/api exec prisma migrate deploy
 
+      - name: Seed test database
+        run: pnpm --filter @sccm/api db:seed
+
       - run: pnpm check
