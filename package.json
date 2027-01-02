@@ -6,7 +6,8 @@
     "dev": "pnpm --filter @sccm/api dev & pnpm --filter @sccm/web dev & pnpm --filter @sccm/agent dev",
     "check": "pnpm -r typecheck && pnpm -r test",
     "test": "pnpm -r test",
-    "db:push": "pnpm --filter @sccm/api exec prisma db push",
-    "db:seed": "pnpm --filter @sccm/api exec prisma db seed"
+    "db:migrate": "pnpm --filter @sccm/api db:migrate",
+    "db:reset": "pnpm --filter @sccm/api db:reset",
+    "db:seed": "pnpm --filter @sccm/api db:seed"
   }
 }

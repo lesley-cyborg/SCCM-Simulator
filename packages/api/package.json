@@ -2,13 +2,16 @@
   "name": "@sccm/api",
   "private": true,
   "type": "module",
-  "scripts": {
-    "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts",
-    "typecheck": "tsc --noEmit",
-    "dev": "tsx watch src/index.ts",
-    "test": "vitest run"
-  },
+"scripts": {
+  "db:generate": "prisma generate",
+  "db:migrate": "prisma migrate dev",
+  "db:deploy": "prisma migrate deploy",
+  "db:reset": "prisma migrate reset --force",
+  "db:seed": "tsx prisma/seed.ts",
+  "typecheck": "tsc --noEmit",
+  "dev": "tsx watch src/index.ts",
+  "test": "vitest run"
+},
   "dependencies": {
     "@fastify/cors": "^11.4.3",
     "@prisma/client": "^6",

@@ -32,6 +32,11 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      # lucide-react is 0.x, so minor releases can rename or remove icons.
+      # Keeping it alone makes a failing typecheck easy to trace.
+      lucide:
+        patterns:
+          - "lucide-react"
       # Development-only patch updates. The auto-merge workflow merges only this group.
       dev-patch:
         dependency-type: "development"
@@ -43,10 +48,12 @@ updates:
           - "patch"
     ignore:
       # Major upgrades that need planned work. Remove an entry when you are ready to upgrade.
+      # Prisma: the CLI, client and related packages must stay on the same major.
       - dependency-name: "prisma"
         update-types: ["version-update:semver-major"]
-      - dependency-name: "@prisma/client"
+      - dependency-name: "@prisma/*"
         update-types: ["version-update:semver-major"]
+      # Next.js 14 and React 18 move together; a React major would break the console.
       - dependency-name: "next"
         update-types: ["version-update:semver-major"]
       - dependency-name: "eslint-config-next"
@@ -59,7 +66,27 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/react-dom"
         update-types: ["version-update:semver-major"]
+      # Fastify plugins are tied to the Fastify major version. Upgrade them together.
+      - dependency-name: "fastify"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@fastify/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "fastify-plugin"
+        update-types: ["version-update:semver-major"]
+      # zod 3 is used by the shared schemas; v4 changes several APIs.
+      - dependency-name: "zod"
+        update-types: ["version-update:semver-major"]
+      # Upgrade the test runner and its plugins deliberately: config and mocking change.
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitest/*"
+        update-types: ["version-update:semver-major"]
+      # Build and lint tooling. Ignored here in case the web package uses them.
       - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
       # Keep in step with the Node.js version you run.
       - dependency-name: "@types/node"

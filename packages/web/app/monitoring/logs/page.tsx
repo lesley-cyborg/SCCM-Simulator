@@ -29,21 +29,32 @@ export default function LogsPage() {
   const [file, setFile] = useState("");
 
   useEffect(() => {
-    fetchLogs();
-  }, [search, deviceId, file]);
+    const controller = new AbortController();
 
-  async function fetchLogs() {
-    const params = new URLSearchParams();
-    if (search) params.set("search", search);
-    if (deviceId) params.set("deviceId", deviceId);
-    if (file) params.set("file", file);
-    
-    const res = await fetch(`${API}/api/console/logs?pageSize=100&${params}`);
-    if (res.ok) {
-      const data = await res.json();
-      setLogs(data.data);
+    async function fetchLogs() {
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      if (deviceId) params.set("deviceId", deviceId);
+      if (file) params.set("file", file);
+
+      try {
+        const res = await fetch(`${API}/api/console/logs?pageSize=100&${params}`, {
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setLogs(data.data);
+        }
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          console.error("Failed to load logs", err);
+        }
+      }
     }
-  }
+
+    fetchLogs();
+    return () => controller.abort();
+  }, [search, deviceId, file]);
 
   return (
     <>
